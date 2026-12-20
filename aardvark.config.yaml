@@ -795,12 +795,14 @@ ai:
 # auto-generated survey_id hash. Per-page opt-out: `survey: false` in front matter.
 #   NOTE: responses ride GA events, so they're only recorded when integrations.analytics.measurementId
 #   is set (it is, above — responses flow to that GA4 property). With no measurementId the prompt still
-#   shows but records nothing, and the build prints a one-line notice. To see the values in GA4,
+#   shows, GA records nothing (only the gateway does, with the AI assistant on: see below), and the
+#   build prints a one-line notice. To see the values in GA4,
 #   register survey_id / answer / question_id / response_page_url as custom dimensions in the GA admin
 #   (free-text answers are high-cardinality).
-#   FULL COMMENTS: when the AI assistant is enabled (ai.assistant, above — it is), an open-ended `text`
-#   answer is ALSO sent to the gateway at full length (up to 2000 chars) and shown in the gateway
-#   dashboard's "Page comments" section, so a comment isn't clipped to GA's 100-char cap. GA still fires.
+#   FULL COMMENTS: when the AI assistant is enabled (ai.assistant, above — it is), each answer is ALSO
+#   sent to the gateway for the owner dashboard, and an open-ended `text` answer goes at full length
+#   (up to 2000 chars) and shows in the gateway dashboard's "Page comments" section, so a comment isn't
+#   clipped to GA's 100-char cap. GA still fires.
 survey:
   # FORK WARNING: enabled here so the live demo runs. Because integrations.analytics.measurementId is
   # set (above), an as-is fork/clone deploy sends real survey *responses* — including any open-ended

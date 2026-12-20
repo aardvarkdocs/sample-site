@@ -437,8 +437,9 @@ html[data-aardvark-banner-hidden] .aardvark-banner { display: none; }
 .aardvark-search-result-title { display: block; color: var(--aardvark-fg); }
 .aardvark-search-result-snippet { display: block; margin-top: 2px; line-height: 1.4; }
 .aardvark-search-empty { padding: 20px 16px; text-align: center; }
-/* The synthetic "Ask AI" option appended to the results (Search.jsx) — escalates the query to the
-   assistant. Inline icon + label; reuses .aardvark-search-result for padding and the active highlight. */
+/* The "Ask AI" option the search box shows above its results when the reader assistant is on —
+   hands the query to the assistant. Inline icon + label; reuses .aardvark-search-result for padding
+   and the active highlight. */
 .aardvark-search-ask-ai { display: flex; align-items: center; gap: 8px; }
 .aardvark-search-ask-ai-icon { flex: none; color: var(--aardvark-accent); }
 .aardvark-search-ask-ai-label { color: var(--aardvark-fg); font-weight: 600; }

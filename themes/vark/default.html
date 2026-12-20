@@ -103,7 +103,7 @@
       # hydration. Visible strings are passed in already-translated (island JSX isn't
       # run through t()). When the AI assistant is on (`ai_assistant_on`), the island ALSO
       # POSTs the star rating to the gateway (ratingEndpoint) for the owner dashboard's Feedback
-      # panel; the optional comment (UI-capped, see PageFeedback.COMMENT_MAX) is sent SEPARATELY
+      # panel; the optional comment (UI-capped at 100 characters) is sent SEPARATELY
       # to commentEndpoint, not as a second rating row — reading the key + endpoints from
       # ai-config.json. GA fires either way.
       if page_feedback:
@@ -119,9 +119,10 @@
               configUrl=ai_config_url) + '</div>')
       %}
       {%
-      # Reader survey (config `survey`, default off): the built-in Survey island self-hides until
-      # the reader's Nth pageview and records answers to GA. render_survey returns "" when off, so
-      # the survey_html slot below is emitted unconditionally, like the ai_assistant_html slot.
+      # Reader survey (config `survey`, default off): the built-in Survey island shows on every
+      # eligible page, subject to `sampleRate` and `requireConsent`, and records answers to GA (and
+      # to the gateway when the AI assistant is on). render_survey returns "" when off, so the
+      # survey_html slot below is emitted unconditionally, like the ai_assistant_html slot.
       %}
       {% survey_html %}
     </main>

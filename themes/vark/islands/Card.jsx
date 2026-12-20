@@ -6,7 +6,7 @@
   "implements": ["Card@1"]
 } */
 import { forwardRef } from 'react';
-import { Anchor, BackgroundImage, Badge, Box, Button, Card as MantineCard, Group, Image, Text, Tooltip } from '@mantine/core';
+import { Anchor, BackgroundImage, Badge, Box, Button, Card as MantineCard, Group, Image, Text, ThemeIcon, Tooltip } from '@mantine/core';
 import { resolveCardIcon, LazyTablerIcon, classifyIcon } from '@aardvark/islands/tabler-icons';
 import { sanitizeHref } from '@aardvark/islands/safe-href';
 import './Card.css';
@@ -111,6 +111,24 @@ function ExternalLinkGlyph() {
   );
 }
 
+// The chip a Tabler or Font Awesome card icon sits in, passed to resolveCardIcon as `chip`: a
+// Mantine ThemeIcon around the glyph. Keep the props in this order: ThemeIcon writes color, radius
+// and gradient onto its element in the order given, so reordering them changes the markup.
+function themeIconChip({ className, variant, color, gradient, children }) {
+  return (
+    <ThemeIcon
+      className={className}
+      variant={variant}
+      color={color}
+      size="lg"
+      radius="md"
+      {...(variant === 'gradient' && gradient ? { gradient } : {})}
+    >
+      {children}
+    </ThemeIcon>
+  );
+}
+
 const Card = forwardRef(function Card(props, ref) {
   const {
     title,
@@ -195,6 +213,7 @@ const Card = forwardRef(function Card(props, ref) {
         variant: iconVariant,
         style: iconStyle,
         gradient: iconVariant === 'gradient' ? gradient : undefined,
+        chip: themeIconChip,
       })
     : null;
 

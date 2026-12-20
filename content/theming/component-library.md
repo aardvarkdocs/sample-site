@@ -131,6 +131,8 @@ chrome is built from them too, so a theme's islands behave like it. They are par
 `"1.0"`, and they are the only aardvark modules an island may import. An import that climbs out
 of `islands/` (`../`, in any `import`, `import()`, `require()` or stylesheet `@import`) reaches
 aardvark's own files, which can change in any release, so the build warns about it.
+The build also warns about an import of an `@aardvark/islands/` name that starts with `_`: such a
+module is private to aardvark, not one of those below, and can change in any release too.
 
 ```jsx
 import { sanitizeHref } from '@aardvark/islands/safe-href';
@@ -154,7 +156,28 @@ rebuilds an SVG an author wrote or the icon CDN served from an allowlist of SVG 
 attributes, keeping only same-document references, and returns `null` for anything that isn't
 one `<svg>`. It is meant for those two sources, not for SVG from untrusted input. `tablerGlyph(icon, iconCdn, className)` renders a Tabler
 name only, `bulletNode(bullet, iconCdn, className)` a Tabler name or any other text as it is, and
-`resolveCardIcon(icon, options)` any icon value inside a Mantine `ThemeIcon`.
+`resolveCardIcon(icon, options)` any icon value: an inline SVG through `sanitizeSvg`, an image
+through `sanitizeHref`, an emoji as it is, and a Tabler name or Font Awesome classes inside a
+chip. `options.chip` draws that chip: it is called as a plain function, not rendered as a
+component, with `{ className, variant, color, gradient, children }`, where `children` is the
+icon, and returns the element around it. Without it, the chip is a
+`<span class="aardvark-card-icon">` carrying the variant as `data-variant` and the color, when
+one is set, as `data-color`, for the theme's stylesheet to style. `options.variant` (`light` by
+default), `color` and `gradient` describe the chip, `style` picks the `outline` or `filled`
+drawing of a Tabler icon, and `iconCdn` is the icon CDN, as for `LazyTablerIcon`.
+
+#### `@aardvark/islands/icons`
+
+`Icon({ name, size, stroke, color, title, className })` draws one of Tabler's outline icons as
+inline SVG, with no icon package installed and nothing fetched, in the markup
+`@tabler/icons-react` draws for it: an `<svg>` `size` pixels square (24 by default), stroked in
+`color` (`currentColor` by default) at `stroke` (2 by default), with the classes
+`tabler-icon tabler-icon-<name>` and `className`. Inside, a `<title>` comes first when `title` is
+set, and `children` after the icon. Any other prop, such as `aria-hidden`, goes onto the `<svg>`,
+and so does a `ref`. It has the icons the site chrome draws: `check`, `copy`, `download`, `file`,
+`file-type-pdf`, `help-circle`, `maximize`, `minimize`, `moon`, `paperclip`, `photo`, `refresh`,
+`search`, `send`, `sparkles`, `sun`, `thumb-down`, `thumb-up`, `x`, `zoom-in` and `zoom-out`. Any
+other name draws nothing, with a console warning; `LazyTablerIcon` above fetches any Tabler icon.
 
 #### `@aardvark/islands/code-actions`
 
@@ -183,6 +206,142 @@ write the same `#tag=` address: `collectTags(entries)`, `filterByActiveTags(item
 components. `TagCloudBox` has no text of its own: it shows the `title` and `clearLabel` its
 caller passes, so each island keeps its own labels, and without them it has no heading or Clear
 button.
+
+`linkTags(tags)` reads the tags aardvark passes its tag cloud, `[{ tag, count, href }]`, into
+`{ names, hrefs, counts }`: `names` lists each tag once, in order, the first entry for a tag
+winning, and `hrefs` and `counts`, objects without a prototype, map a tag to its `href`, run
+through `sanitizeHref`, and to its `count`, when it has one.
+`tagToggleProps(tag, { active, onToggle, count })` returns the attributes and handlers `TagBadge`
+sets on a tag a reader toggles in a filter, to spread onto any element: `role="button"`,
+`tabIndex`, an `aria-label` of the tag and its `count` when it has a count (none otherwise, so
+the element's own text names it), `aria-pressed` from `active`, and `onClick` and `onKeyDown`,
+which call `onToggle(tag)` on a click and on <kbd>Enter</kbd> or <kbd>Space</kbd>. `onToggle` is
+required.
+
+#### `@aardvark/islands/not-found`
+
+The 404 page's [suggestions](/search/#404-suggestions), without their markup.
+`useNotFoundSuggestions(props)` takes the props aardvark gives the `NotFoundSuggestions` island,
+loads the site's search index and ranks it as the search box does, against the last one or two
+segments of the missed page's path. It returns `heading`, the block's title (`labels.heading`, or
+"Were you looking for…"); `suggestions`, the five closest pages less any whose URL in the index
+is not a root-relative path, so the index can't point a suggestion off the site; and
+`getRegionProps()`, the attributes of the element that holds them: `role="navigation"`,
+`aria-label` set to the heading, and `aria-live="polite"`. Each suggestion has a `key` (the
+page's URL), an `href` (that path, with the anchor of the page's best-matching section when the
+index has sections and one of the page's sections matches), a `title` (the page's, or its URL
+when it has none) and `section`, that section's heading, if any. `suggestions` is empty during
+the build's prerender, until the index has loaded, and when nothing matches: draw nothing then,
+as aardvark's own island does, and the page's own 404 content stands alone.
+
+#### `@aardvark/islands/page-feedback`
+
+The [page rating](/analytics/#page-ratings) at the end of a page, without its markup.
+`usePageFeedback(props)` takes the props the theme's layout passes the `PageFeedback` island,
+of which it reads `commentPlaceholder`, `aiEnabled` and `configUrl`; the other strings are the
+island's to draw. It returns `rating`, the stars the reader picked (0 until they pick); `rated`,
+whether they have; `locked`, true once the rating is recorded, after which it no longer changes;
+`sent`, true once the reader submits a comment; `comment`; `commentMax`, the longest comment it
+sends (100 characters); and the props to spread on each part, shaped as a star-rating component
+and a textarea take them. `getRatingProps()` returns the rating's `value`, `onChange` and
+`readOnly`; its `onChange` takes the number of stars, not an event, and ignores 0 and any pick
+once `locked`. `getCommentProps()` returns the comment box's `placeholder`, `value`, `onChange`
+and `maxLength`, its `onChange` taking the textarea's change event. `getSubmitProps()` returns
+the submit button's `onClick` and `disabled`, true until the reader has rated, and while the
+comment is blank. A submit before a rating sends nothing. aardvark's own island shows its thanks
+and the comment box while `rated` and not `sent`, then its closing thanks. The hook sends
+`page_rating` once the reader settles on a rating (or submits a comment before it settles) and
+`page_rating_comment` with the comment, each once per page; with the reader assistant on, it
+sends both to your
+[Aardvark cloud dashboard](/analytics/#ratings-in-the-aardvark-cloud-dashboard) too.
+
+#### `@aardvark/islands/survey`
+
+The [reader survey](/survey/) card at the end of a page, without its markup. `useSurvey(props)`
+takes the props aardvark gives the `Survey` island and returns `visible`, false until the card is
+to show: in the browser only, to a reader in the survey's sample and, with
+[consent gating](/survey/#consent-gating), once the reader consents. It turns false again if
+consent is withdrawn, and the survey starts over. Draw nothing while it is false, as aardvark's
+own island does. `thanked` turns true once the reader submits the last question; aardvark's own
+island then shows its thanks in place of the question. The hook also returns the card's `title`, and
+`showTitle`, true when the survey asks more than one question; the current `question`; its
+`choices`, shuffled once when the question sets `randomize`; `noneValue`, the "None of the above"
+choice to draw after them when the question sets `noneOfTheAbove`; `answer` and `setAnswer`, which
+keeps "None of the above" exclusive and cuts a text answer at its `max`; `text`, a text question's
+`max`, `over` (true once the answer reaches `max`) and `notice`; and `labels`, the `submit` and
+`thanks` strings. `noneValue` and both labels are in English when the props leave them out.
+`getGroupProps()` returns the props of the current question's input: `value`, `onChange` and
+`aria-label` for a single or multi question's choice group, `value`, `onChange` and `count` for a
+rating's stars, and `value`, `onChange`, `placeholder`, `maxLength` and `aria-label` for a text
+question's textarea. Its `onChange` takes the value picked for a choice group or a rating (the
+choice, the list of choices or the number of stars), and the change event for a textarea. On a
+multi question, `setAnswer` and that `onChange` take a value that is not a list as no choices,
+and on a text question `setAnswer` takes one that is not a string as no answer.
+`getSubmitProps()` returns the submit button's `onClick` and `disabled`, true while a required
+question has no answer. A submit while the card is hidden or after the last answer sends nothing,
+and after the last answer `setAnswer` and an `onChange` change no answer. Handlers kept from an
+earlier question or an earlier showing of the card, such as ones from before a submit or before the
+reader withdrew consent, do nothing, even when called before React draws the change: a submit sends
+nothing, and `setAnswer` or an `onChange` changes no answer.
+The hook sends the `survey_impression`, `survey_response` and
+`survey_complete` events of [What gets recorded](/survey/#what-gets-recorded); with the reader
+assistant on, it sends [every answer in full](/survey/#full-comments-with-the-ai-assistant) to
+your Aardvark cloud dashboard too.
+
+#### `@aardvark/islands/search`
+
+The site's [search box](/search/#using-it), without its markup. `useSearch(props, ref)` takes the
+props aardvark gives the `Search` island and the ref that island is handed. It loads the site's
+search index when the box first opens, or before, once the page has loaded and the browser is
+idle (not on a data-saving or 2G connection), ranks it as the reader types, as aardvark's own box
+does, and opens the box on <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>K</kbd>, on <kbd>/</kbd> outside a
+text field, and on the `aardvark-search-open` window event, whose `detail.query` fills the field.
+It returns `L`, the box's strings (`trigger`, `placeholder`, `noResults`, `loading`, `loadError`,
+`ariaLabel`, `navigate`, `select`, `close`, `askAi`, `facetPlaceholder`,
+`facetSearchPlaceholder`, `facetNothingFound`, `facetLevel`, `exactMatches`, `exactMatchesHelp`
+and `exactMatchesHelpLabel`), each in English when the props leave it out; `opened`, `open()` and
+`close()`, which also clears the query and the path filter; `query` and `setQuery(text)`, which
+does nothing while the box is closed (to open it with a query, dispatch `aardvark-search-open`);
+`status`: `loading` until the index has loaded, `error` when it could not load (the next open
+tries again), `empty` once a query has settled with no results, and `ready` otherwise; `results`,
+the rows of the current page, each with a `key` (the page's URL), a `crumb`, a `title` (the
+page's, or its URL when it has none) and a `snippet`, the text around the match; and `needles`,
+the words to mark in a row's title and snippet. A row's `crumb` is the page's breadcrumb, ending
+with the heading of the section the row opens at. It is an empty string when that section has no
+heading and the page no breadcrumb, and `null` when the row has neither: aardvark's own island
+draws a crumb line for any `crumb` but `null`, an empty one included.
+
+`askAi` is the row that hands the query to the reader assistant: `shown`, true while the
+assistant is on and the query is not blank, the `query` it hands over, and `ask()`, which closes
+the box and asks the assistant. `facets` is the [path filter](/search/#filtering-by-path):
+`shown`, true while a result lies under a folder; its `options`, the folders grouped by depth as
+`[{ group, items: [{ value, label }] }]`; `selected` and `setSelected(folders)`; and the
+`placeholder` of its input. `exact` is the [Exact matches](/search/#narrowing-a-search) choice:
+`shown`, true once the index has loaded while the query has a word neither quoted nor excluded
+and the site has typo tolerance or synonyms on; `checked`; and `setChecked(checked)`. `pages`
+holds the `count` of pages (25 rows each, unless the props set `pageSize`), the current `page`
+and `setPage(n)`. aardvark's own island draws the ask-AI row, the path filter and Exact matches
+only while `shown`, and the pager only when there is more than one page. The hook ignores these
+calls, which that markup could not make: `ask()` and the ask-AI row's `onMouseEnter` while that
+row is not shown; `setSelected` while the path filter is not shown, and `setChecked` while Exact
+matches is not; a page that is not a whole number from 1 to `count` (a string such as `'2'`
+included); and `onMouseEnter` or `onClick` on `getOptionProps(i)` for an `i` with no row.
+`setQuery` takes a value that is not a string, and `setSelected` one that is not a list, as empty.
+
+The getters return the props to spread on each part, in the order aardvark's own island spreads
+them: `getTriggerProps()` on the header button, its `ref`, `onClick` and `aria-label`;
+`getDialogProps()` on the dialog; `getInputProps()` on the search field, its `placeholder`,
+`value`, `onChange`, which takes the field's change event, `onKeyDown`, which moves the highlight
+on <kbd>↑</kbd> and <kbd>↓</kbd> and, on <kbd>Enter</kbd>, opens the highlighted result or asks
+the assistant, and the attributes of a combobox; `getListboxProps()` on the list of options, its
+`ref` keeping the highlighted option in view; `getAskAiOptionProps()` on the ask-AI row, which
+comes first; and `getOptionProps(i)` on the `i`th of `results`. An option's props are its `id`,
+`role`, `aria-selected` (true for the highlighted option), `onMouseEnter`, which highlights it,
+and `onClick`. The hook sends the `search`, `search_select` and `search_ask_ai` events of
+[Analytics](/search/#analytics); with the reader assistant on, it reports to the
+[Search Analytics dashboard](/search/#search-analytics-dashboard-ai-enabled-sites) too, and with
+Content Reach on, the page a result opens counts a
+[search arrival](/content-reach/#deliberate-actions).
 
 ### Islands runtimes
 
