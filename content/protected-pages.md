@@ -81,6 +81,13 @@ Decryption uses the browser's WebCrypto API, which requires a **secure context**
 must be served over **HTTPS** (or `localhost`). Over a `file://` path or plain HTTP on a LAN
 address the reader gets a "secure connection required" message instead of the prompt.
 
+For a sandboxed iframe with an opaque origin, use `sandbox="allow-scripts allow-forms"` so
+the loader can run and the reader can submit the password. The browser sends `Origin: null`
+even on the same host. The encrypted `.enc` file, the unlocked page's JavaScript modules and
+other resources fetched with CORS all need to permit that request. Serve the `.enc` file
+directly at the generated URL. The loader rejects redirects in this sandbox, so use a
+server-side rewrite if the file lives at a different path.
+
 The decrypted page is rendered with `document.write`, so a site that sets a strict
 **Trusted Types** policy (`Content-Security-Policy: require-trusted-types-for 'script'`) will
 block the unlock — don't apply that CSP to protected pages.
