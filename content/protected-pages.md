@@ -65,9 +65,11 @@ build stays in place.
 
 Visiting a protected page shows a password box. Entering the correct password decrypts
 the page and opens it at the same URL, including any link to a heading.
-The password is remembered for the rest of the browser‑tab session, so other protected pages
-in the same area open without re‑prompting. After three wrong guesses the box stops asking;
-because the attempt count is saved in your browser, reloading the page won't reset it — to try
+If session storage is available, the browser saves the decryption key for this tab.
+Other protected pages in the same area can then open without another prompt.
+
+After three wrong guesses the box stops asking.
+Because the attempt count is saved in your browser, reloading the page won't reset it — to try
 again, clear the site's saved data in your browser. Where the browser won't let the page save that
 count — a sandboxed frame, a cookies‑blocked profile, a full storage quota — the three‑guess limit
 is still enforced, from memory, and the message tells you to reload the page to try again rather
@@ -179,26 +181,28 @@ Two things are *not* encrypted, so don't rely on them being secret:
   It also means a blob and its loader page must be deployed together — see
   [publishing under a subpath](/deployment/#publishing-under-a-subpath) for the case where the
   bound URL itself changes.
-- **The unlock is cached in the browser for the tab session.** After a successful unlock the
-  *derived key* — not your password — is stored in `sessionStorage` (and cleared when the tab
-  closes), so other protected pages in the same area open instantly without re‑prompting. Like
-  anything in web storage it is readable by JavaScript on your own origin, but it is only the
-  key for that one area (it can't recover your password or unlock anything re‑encrypted later).
-  Even so, don't combine protected pages with untrusted third‑party scripts.
-- **At build time the password is a normal build secret.** It's read from its env var and lives in
-  the build process's memory (and environment) for that run — readers never receive it (only the
-  derived key and ciphertext ship). Treat the env var like any deploy secret: keep it out of shell
-  history and CI logs, and prefer your platform's secret store over a checked‑in value.
-- **Encrypted blobs are served `no-store`.** Each rebuild mints a fresh salt, so the `.enc`
-  payload changes — but the cached key (above) would still decrypt a *stale* blob carrying the
-  old salt, silently showing outdated content in an open tab. To prevent that, Aardvark adds a
-  `Cache-Control: no-store` rule for `/*.enc` to the generated `_headers` file, so the browser and
-  CDN always fetch the current blob (a rotated salt then re‑prompts instead). The `_headers` file is
-  honored by **Cloudflare Pages** and **Netlify**, whose `*` wildcard also matches across `/` so the
-  rule reaches nested directories. Other targets — **Vercel** (`vercel.json` headers), a plain
-  **nginx**/Apache config, or any **self‑host** — don't read `_headers`, so add an equivalent
-  `Cache-Control: no-store` on `.enc` files there yourself. A few hosts — notably **GitHub Pages** —
-  expose *no* custom-header mechanism at all, so you can't set `no-store` there; that's still safe
-  (the blobs are encrypted), but after you rotate a password an already-unlocked reader keeps seeing
-  the old content until their cached copy expires or they close the tab. Skipping the header is never
-  a confidentiality risk — only a staleness one.
+- **Keep the build password secret.** The build reads it from the environment and derives
+  a key to encrypt the pages. Each `.enc` file contains the ciphertext, the directory's
+  salt and a per-page initialization vector. Neither the password nor the key is published.
+  Use your platform's secret store and keep the password out of shell history and CI logs.
+- **The browser derives the key locally.** It uses the password the reader enters and the
+  salt from the `.enc` file. After a successful unlock, the browser caches the derived key
+  in `sessionStorage` when available. Other pages in the same area can reuse it for the rest
+  of the tab session. Scripts running on the same origin in that tab can read the cached
+  key, so don't combine protected pages with untrusted third-party scripts.
+- **Serve encrypted blobs with `no-store`.** Each new `vark build` process generates a fresh
+  salt. A running `vark dev` process reuses the salt across rebuilds while the directory and
+  password stay the same. A cached key can still decrypt an old blob with the matching salt,
+  so readers could see stale content after a new deployment. By default, the build adds
+  `Cache-Control: no-store` for `/*.enc` to the generated `_headers` file. If your
+  `static/_headers` already has a `/*.enc` block, the build preserves it. Set
+  `Cache-Control: no-store` in that block.
+
+  **Cloudflare Pages** and **Netlify** read `_headers`. On **Vercel**, **nginx** or
+  **Apache**, configure the same header for `.enc` files in your hosting settings.
+  **GitHub Pages** doesn't support custom response headers.
+
+  Changing the header won't remove existing copies. If you previously allowed caching,
+  purge the `.enc` files from your CDN after deploying the new rule. Browsers may still
+  use copies until their original cache lifetime expires. Once the browser fetches a
+  blob with a new salt, the reader needs to enter the password again.
