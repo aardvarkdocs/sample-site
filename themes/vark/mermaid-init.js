@@ -22,13 +22,40 @@
     return value === 'dark' || (value !== 'light' && os.matches) ? 'dark' : 'default';
   }
 
-  function draw() {
-    window.mermaid.initialize({ startOnLoad: false, theme: scheme(), securityLevel: 'strict' });
+  function render(theme) {
+    window.mermaid.initialize({ startOnLoad: false, theme: theme, securityLevel: 'strict' });
     blocks.forEach(function (el) {
       el.removeAttribute('data-processed'); // allow re-processing on a redraw
       el.textContent = el.dataset.src;      // restore source as text, so it stays escaped
     });
-    window.mermaid.run({ nodes: blocks });
+    return window.mermaid.run({ nodes: blocks });
+  }
+
+  // A run owns both the diagram nodes and Mermaid's configuration until it settles.
+  // Collapse changes during that time into one redraw using the current scheme.
+  var drawing = false;
+  var pending = false;
+  async function draw() {
+    if (drawing) {
+      pending = true;
+      return;
+    }
+    drawing = true;
+    do {
+      pending = false;
+      var theme = scheme();
+      document.documentElement.classList.add('aardvark-mermaid');
+      try {
+        await render(theme);
+        // A successful diagram is still current if the reader toggled back.
+        pending = scheme() !== theme;
+      } catch (error) {
+        // Keep unprocessed diagrams readable if rendering fails.
+        document.documentElement.classList.remove('aardvark-mermaid');
+        console.error('Mermaid rendering failed', error);
+      }
+    } while (pending);
+    drawing = false;
   }
 
   var s = document.createElement('script');
