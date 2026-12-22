@@ -176,8 +176,15 @@ Under a strict `script-src 'nonce-…'` CSP, the small inline config script — 
 override a search default (`search.compress: false`, a custom `search.ranking`, `search.synonyms`,
 or a `search.typoTolerance` override) — is blocked; the client then falls back to its built-in
 defaults (gzipped index, default ranking, no synonyms, typo tolerance on), so the tools still work
-but a custom ranking wouldn't reach them. A default-search site emits no inline script at all.
+but a custom ranking wouldn't reach them. A default-search site gets no such script.
 Use `mcp.webmcp: false` to drop the browser client entirely.
+
+A theme that names its own `colorSchemeAttribute` gets two inline scripts in the `<head>`. One,
+which vark's layout puts ahead of `color-scheme.js`, names the attribute; blocked, vark's
+`color-scheme.js` sets only Mantine's `data-mantine-color-scheme`. A page that loads the islands
+bundle, while any island renders through aardvark's Mantine runtime, as the site chrome does, also
+gets one that keeps Mantine's attribute in step with the theme's; blocked, what Mantine renders
+falls out of step with the theme's scheme. Stamp your nonce onto both or allow their hashes.
 
 Raw event attributes passed through component `attr`, such as
 `attr={'onchange': '...'}`, are compiled into event listeners during island hydration.

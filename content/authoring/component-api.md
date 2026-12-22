@@ -60,7 +60,7 @@ change that removes or reshapes one bumps the major version.
 
 ### `av.API_VERSION`
 
-The API version this aardvark provides, as a `(major, minor)` tuple — `(1, 0)`.
+The API version this aardvark provides, as a `(major, minor)` tuple — `(1, 1)`.
 
 ## The call and the build
 

@@ -2,8 +2,8 @@
 //
 // The Markdown renderer emits each ```mermaid block as <pre class="mermaid">…source…</pre>.
 // This script no-ops unless such a block is present, so diagram-free pages never fetch the
-// multi-megabyte mermaid bundle. Diagrams are themed to the active color scheme and
-// re-rendered when the header light/dark toggle flips it.
+// multi-megabyte mermaid bundle. Diagrams are themed to the color scheme the page shows and
+// re-rendered when it changes: a toggle, or the OS's while the page follows it.
 (function () {
   var blocks = Array.prototype.slice.call(document.querySelectorAll('pre.mermaid'));
   if (!blocks.length) return;
@@ -13,9 +13,13 @@
   blocks.forEach(function (el) { el.dataset.src = el.textContent; });
   document.documentElement.classList.add('aardvark-mermaid'); // CSS hides source until drawn
 
+  // The page's scheme attribute (a theme's own, which base_script hands over, else Mantine's), read
+  // as the stylesheet reads it: its light or dark, else the OS's.
+  var attr = window.__aardvarkSchemeAttribute || 'data-mantine-color-scheme';
+  var os = window.matchMedia('(prefers-color-scheme: dark)');
   function scheme() {
-    return document.documentElement.getAttribute('data-mantine-color-scheme') === 'dark'
-      ? 'dark' : 'default';
+    var value = document.documentElement.getAttribute(attr);
+    return value === 'dark' || (value !== 'light' && os.matches) ? 'dark' : 'default';
   }
 
   function draw() {
@@ -31,14 +35,16 @@
   s.src = (window.__aardvarkBase || '') + '/_aardvark/mermaid.min.js';
   s.onload = function () {
     draw();
-    // Track light/dark: redraw so diagram colors follow the page when the user toggles.
+    // Redraw when the scheme shown changes, so diagram colors follow the page.
     var last = scheme();
-    new MutationObserver(function () {
+    function redraw() {
       if (scheme() !== last) { last = scheme(); draw(); }
-    }).observe(document.documentElement, {
+    }
+    new MutationObserver(redraw).observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['data-mantine-color-scheme'],
+      attributeFilter: [attr],
     });
+    os.addEventListener('change', redraw);
   };
   s.onerror = function () {
     // If the bundle can't load, reveal the raw diagram source rather than hiding it forever.

@@ -1,7 +1,7 @@
 ---
 description: What a theme's components and islands build on — how theme folders layer, the
-  theme.yaml keys, the modules aardvark provides to islands, island metadata and the core
-  interfaces.
+  theme.yaml keys, the modules aardvark provides to islands, replacing the site chrome, island
+  metadata and the core interfaces.
 icon: fa-solid fa-shapes
 menu: docs
 title: Theme component library
@@ -13,7 +13,7 @@ weight: 43
 A theme ships the components your pages use: the `{% raw %}{% tag %}{% endraw %}` definitions in
 its `components/` folder, the React islands they mount in `islands/`, and the extra component
 libraries its `theme.yaml` declares. The packaged `vark` theme is one such library. This page is
-the contract a theme's library is written against, theme API `"1.0"`: how theme folders layer,
+the contract a theme's library is written against, theme API `"1.1"`: how theme folders layer,
 what `theme.yaml` holds, which aardvark modules an island may import, and what an island declares
 so that aardvark can read its props. How to write a component itself is in
 [Custom components](/authoring/custom-components/).
@@ -73,20 +73,21 @@ chain already reached `vark`, so a typo there doesn't break the build either.
 
 | Key | What it does |
 | --- | --- |
-| `themeApi` | The theme API version the theme is written against, as a quoted `"MAJOR.MINOR"` string: `"1.0"` today. Declaring it makes the folder a complete theme. Keep the quotes: YAML reads an unquoted `1.10` as the number `1.1`. A theme that needs a newer theme API than your aardvark implements stops the build, naming both versions. |
+| `themeApi` | The theme API version the theme is written against, as a quoted `"MAJOR.MINOR"` string: `"1.1"` today, and a theme written against `"1.0"` still builds. Declaring it makes the folder a complete theme. Keep the quotes: YAML reads an unquoted `1.10` as the number `1.1`. A theme that needs a newer theme API than your aardvark implements stops the build, naming both versions. |
 | `extends` | The theme this one builds on (see above). |
 | `componentLibraries` | Extra React component libraries, merged one key at a time over the layers below: an entry replaces the one with the same key, and `<key>: null` removes it. The packaged `vark` declares `charts` and `carousel`. See [Component libraries](/components/extras/component-libraries/). |
 | `runtime` | The islands runtime the theme's islands render through: `module`, and optionally `css` and `noDomRef`. The packaged `vark` names `@aardvark/islands/mantine-runtime`. See [A theme's runtime](#a-themes-runtime). |
 | `baseLibrary` | The React component library the theme's islands are built on: `key`, `package`, `vocabulary` and optionally `meta` (its components' [metadata](#island-metadata)), or `null` for none. The packaged `vark`'s is Mantine. |
 | `nativeMap` | The island that gets the map runtime aardvark ships for `{% raw %}{% map %}{% endraw %}`, or `null`: one of the theme's own islands, by name. The packaged `vark`'s is `Map`. |
+| `colorSchemeAttribute` | The attribute on `<html>` that holds the reader's color scheme, `light` or `dark`: a `data-` name of lowercase letters, digits and hyphens (`data-theme`). The theme's script sets it and its stylesheet styles dark mode from it; vark's `color-scheme.js` sets it beside Mantine's `data-mantine-color-scheme` once the layout's [`base_script`](/theming/#what-the-layout-receives) names it, so a layer over vark can name one and keep vark's script. aardvark reads the theme's dark colors from the stylesheet's `:root` rules keyed on it and on Mantine's (where a copy of vark's `theme.scss` keys them), the later taking a color both set, as on the page, keys the dark styles it adds itself (code highlighting, a dark background image) on it too, and hands it to the theme's runtime as `ctx.colorScheme.attribute`. When any of the site's islands render through `@aardvark/islands/mantine-runtime`, as the site chrome the theme doesn't replace does, aardvark keeps Mantine's attribute in step with it from before first paint, so the theme's script sets only its own. A theme that names none, the packaged `vark` among them, uses Mantine's. |
 
-`runtime`, `baseLibrary` and `nativeMap` are each taken whole from the highest layer that
-declares them. In a complete theme an unknown key, a malformed value or a file the theme names
-but doesn't have stops the build; in a folder without `themeApi` it warns and is ignored, and
-the layer below it stands. A `theme.yaml` that can't be read, as a file or as YAML, stops the
-build in any folder, since aardvark can't tell whether it declares `themeApi`. So does the
-`themes/` folder, a theme folder, or its `components/` or `islands/`, when it is a symlink to
-nothing or a file. `theme.yaml` is build input: a built site never serves it.
+`runtime`, `baseLibrary`, `nativeMap` and `colorSchemeAttribute` are each taken whole from the
+highest layer that declares them. In a complete theme an unknown key, a malformed value or a
+file the theme names but doesn't have stops the build; in a folder without `themeApi` it warns
+and is ignored, and the layer below it stands. A `theme.yaml` that can't be read, as a file or
+as YAML, stops the build in any folder, since aardvark can't tell whether it declares `themeApi`.
+So does the `themes/` folder, a theme folder, or its `components/` or `islands/`, when it is a
+symlink to nothing or a file. `theme.yaml` is build input: a built site never serves it.
 
 ## The theme's islands
 
@@ -117,18 +118,17 @@ and translates those labels from the same file. A copy of it in your `islands/` 
 packaged one whole, so keep every label it has: the build stops before it starts, naming the
 file and each label yours leaves out.
 
-The site chrome is aardvark's own and belongs to no theme: the search box, the reader assistant,
-page feedback, the survey, the 404 page's search suggestions, the breadcrumbs, the tag cloud,
-the header buttons and the fallback navigation icon (`Search`, `AiAssistant`, `PageFeedback`,
-`Survey`, `NotFoundSuggestions`, `SiteBreadcrumbs`, `TagCloud`, `TopButton` and `NavIcon`). A
-theme island with one of those names is ignored, with a build warning.
+The site chrome is aardvark's own: the search box, the reader assistant, the header buttons
+and the other pieces [Replacing the site chrome](#replacing-the-site-chrome) lists, each an
+island. A theme island of the same name replaces that piece, and the pieces a theme leaves alone
+stay aardvark's.
 
 ### Modules aardvark provides to islands
 
 An island imports its siblings in `islands/` (by `./`), npm packages the site installs, and the
 modules below, which aardvark provides under the specifier `@aardvark/islands/<name>`. The site
 chrome is built from them too, so a theme's islands behave like it. They are part of theme API
-`"1.0"`, and they are the only aardvark modules an island may import. An import that climbs out
+`"1.1"`, and they are the only aardvark modules an island may import. An import that climbs out
 of `islands/` (`../`, in any `import`, `import()`, `require()` or stylesheet `@import`) reaches
 aardvark's own files, which can change in any release, so the build warns about it.
 The build also warns about an import of an `@aardvark/islands/` name that starts with `_`: such a
@@ -349,7 +349,7 @@ aardvark provides two more modules under `@aardvark/islands/<name>`, and they ar
 island to import. They are *islands runtimes*: the build wraps each island's root in one, in
 the prerender and in the browser. A theme names its own in `theme.yaml` (see
 [A theme's runtime](#a-themes-runtime)); the packaged `vark` names `mantine-runtime`, and the
-site chrome renders through `mantine-runtime` whatever the theme. An island that called `wrap`
+site chrome a theme doesn't [replace](#replacing-the-site-chrome) renders through `mantine-runtime`. An island that called `wrap`
 itself would put a second provider inside the one it already has.
 
 #### `@aardvark/islands/mantine-runtime`
@@ -422,7 +422,7 @@ baseLibrary:
   module it imports, or a `runtime.css` stylesheet, leaves every island that renders through it
   as its static placeholder, with a build warning naming the package; so does a `runtime.css`
   stylesheet the installed package doesn't provide (a version that moved it or stopped exporting
-  it), with a build warning naming the stylesheet. Either way the site chrome keeps working. A
+  it), with a build warning naming the stylesheet. Either way the site chrome the theme doesn't replace keeps working. A
   runtime module your theme ships is your own code, like a snippet: an asset URL in
   the markup `wrap` renders (`/background.png`) gets its fingerprinted name on every island that
   renders through it, the base library's included.
@@ -444,11 +444,69 @@ baseLibrary:
   under a runtime that provides Mantine's; a theme on another library sets `nativeMap: null`
   and ships a map island of its own.
 
-The [site chrome](#the-themes-islands) stays Mantine-based whatever the theme: it keeps rendering
+The [site chrome](#the-themes-islands) a theme doesn't replace stays Mantine-based: it keeps rendering
 through `@aardvark/islands/mantine-runtime`, beside the theme's runtime, in the same bundle and
 prerender, and a page that shows it also loads Mantine's global stylesheet. That stylesheet loads
 ahead of the theme's `runtime.css`, so where both style the same element (the page `body`, form
 controls) the theme's library wins.
+
+## Replacing the site chrome
+
+A theme replaces a piece of the [site chrome](#the-themes-islands) by shipping an island of that
+piece's name: `islands/Search.jsx` replaces the search box, `islands/TopButton.jsx` the header
+buttons. aardvark still decides where and when the piece appears, builds its props (page
+feedback's come from the theme's layout, which mounts it) and bundles it; the theme's island
+renders it, through the theme's runtime. Each piece the theme doesn't ship stays aardvark's own,
+and a project's `snippets/<Name>.jsx` still replaces either.
+
+| Island | Where it appears | Shown when | What a replacement keeps |
+| --- | --- | --- | --- |
+| `Search` | The search box in the header. | `search` is on, the default. | It opens on <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>K</kbd>, even in a text field, on <kbd>/</kbd> outside one, and on the window event `aardvark-search-open`, whose `detail.query` fills in the search: a knowledge base's ask field sends it on a site without the reader assistant. It sends the `search`, `search_select` and `search_ask_ai` events of [Analytics](/search/#analytics), and hands a query to the assistant with the `aardvark-ai-ask` event below. |
+| `NotFoundSuggestions` | The "were you looking for…" links on the 404 page. | `search` is on ([404 suggestions](/search/#404-suggestions)). | It renders nothing until it has suggestions, so a 404 page without any shows only its own message. |
+| `AiAssistant` | The header's **Ask AI** button, the ask bar pinned to the bottom of each page, and the chat panel they open, which the installed app's `/_assistant/` page shows alone. | `ai.assistant` is enabled ([Enable it](/ai-assistant/#enable-it)); it is off by default. | It opens on <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>I</kbd>, on a click on any `[data-aardvark-ask-ai]` element (the page's **Ask a question** action is one), on an address with `?ai-chat=open`, and on the window event `aardvark-ai-ask`, whose `detail.prompt` is a question and `detail.send` asks it at once: search and a knowledge base's ask field send it. While its panel is open, `<body>` has the class `aardvark-ai-open`, which vark's layout reads to make room for the panel. What it renders outside its mount point, as aardvark's renders its panel into `<body>`, it renders only once it has mounted in the browser. On the [installed app](/ai-assistant/#install-it-as-an-app)'s `/_assistant/` page, which holds it alone, it gets `standalone: true`, with `topAskButton` and `bottomTextField` false. There it starts open, fills the page and stays open, as the page has nothing else to show: aardvark's shows no close button and doesn't close on <kbd>Esc</kbd> or <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>I</kbd>. |
+| `PageFeedback` | "Was this page helpful?" at the end of each page. | `pageFeedback` is on, the default ([Page ratings](/analytics/#page-ratings)), and the theme's layout mounts it, as vark's does. | It sends the `page_rating` and `page_rating_comment` events of [Page ratings](/analytics/#page-ratings). |
+| `Survey` | The survey card at the end of each page. | `survey` is enabled ([Reader surveys](/survey/)); it is off by default. | It sends the `survey_impression`, `survey_response` and `survey_complete` events of [What gets recorded](/survey/#what-gets-recorded), and keeps the [consent gate](/survey/#consent-gating): with `requireConsent` set, it shows and sends nothing until `window.aardvarkConsent` grants consent, and checks again on the window event `aardvark-consent`. |
+| `SiteBreadcrumbs` | The breadcrumb trail at the top of each page but the home page. | `breadcrumbs` is on, the default ([Breadcrumbs](/theming/#breadcrumbs)). | The last crumb, the current page, is no link and carries `aria-current="page"`. vark's layout puts the trail in a labelled `<nav>`, so a replacement renders the trail alone. |
+| `TopButton` | Each call-to-action button in the header. | `topButtons` lists it: a **Login** and **Sign up** pair by default ([In the header](/components/buttons/button/#in-the-header)). | It puts the ref it is handed on the element it renders, where an entry's `onclick` is set. |
+| `NavIcon` | A Tabler icon in the navigation. | The build couldn't draw the icon into the page, so the browser loads it: a custom `theme.iconCdn`, or an icon version that isn't installed ([Icons](/authoring/navigation/#icons)). | It is decorative (`aria-hidden`: the link's label names it) and fills the icon-sized box the navigation reserves for it. `LazyTablerIcon` from `@aardvark/islands/tabler-icons` fetches the icon. |
+| `TagCloud` | A taxonomy's tag cloud in the right rail. | A member page of the taxonomy sets `tagCloud: true` ([Member pages](/components/extras/taxonomy/#member-pages)). | Each tag links to its `href`, the listing page filtered by that tag (`#tag=<slug>`), the address `@aardvark/islands/tag-cloud` reads. |
+
+A replacement gets the props aardvark builds for its own piece (for page feedback, those the
+layout passes; for a header button, the fields
+[In the header](/components/buttons/button/#in-the-header) gives a replacement). Text aardvark
+shows in it, such as the search box's labels, arrives translated
+for the page's language. Which props hold site URLs stays aardvark's declaration for that piece,
+whoever renders it, so on a site
+[published under a subpath](/deployment/#publishing-under-a-subpath) a replacement `Search` gets
+its `indexUrl` as `/docs/search-index.json` under `/docs/`. A replacement needs no
+[`@aardvark-island` comment](#island-metadata): in a complete theme, one gets a build warning and
+is ignored. In a built page, each piece's mount (`[data-aardvark-island="Search"]`) holds its
+props as JSON in its `data-aardvark-props` attribute.
+
+The site's configuration still decides whether a piece appears: a replacement renders only where
+aardvark's would, and `search: false` removes the search box whoever renders it. A replacement
+renders through the theme's runtime, so a runtime that can't be bundled leaves it as its static
+placeholder, with the theme's other islands, while the pieces the theme doesn't replace keep
+working.
+
+With the reader assistant on, aardvark's own pieces also report to your Aardvark cloud
+dashboard: the search box its [search analytics](/search/#search-analytics-dashboard-ai-enabled-sites),
+page feedback its [ratings and comments](/analytics/#ratings-in-the-aardvark-cloud-dashboard), and
+the survey its [full answers](/survey/#full-comments-with-the-ai-assistant). With
+[Content Reach](/content-reach/#deliberate-actions) on, the search box also tells Content Reach
+when a search leads to a page, and that page counts a search arrival. Those pieces do all of this
+through their hooks, so a replacement that draws its piece with
+[`useSearch`](#aardvarkislandssearch), [`usePageFeedback`](#aardvarkislandspage-feedback) or
+[`useSurvey`](#aardvarkislandssurvey), handing the hook the props it is given and spreading the
+props its getters return, reports the same way. A replacement not built on its piece's hook does
+none of this.
+
+A replacement also takes over its piece's accessibility. Readers count on what the
+[Accessibility](/accessibility/) page promises, its
+[keyboard shortcuts](/accessibility/#keyboard-shortcuts) included: every control reachable and
+operable from the keyboard with a visible `:focus-visible` ring, controls named and their state
+exposed (`aria-expanded`, `aria-current`), decorative parts `aria-hidden`, motion that respects
+`prefers-reduced-motion`, and text at WCAG 2.1 AA contrast.
 
 ## Island metadata
 
@@ -530,7 +588,9 @@ one is, so a complete copy of vark builds as the packaged one does; under a name
 your own code, like a snippet, so an asset URL in its props still gets its fingerprinted name. A
 comment that names nothing, `{}` or `{"urlProps": []}`, is a declaration all the same: the island
 is the theme's under any name, and aardvark leaves the props it doesn't name as they are, an asset
-path among them.
+path among them. An island named like a piece of the site chrome is the exception to both: it takes
+that piece's declaration whether or not it has a comment, and a comment of its own gets a build
+warning and is ignored ([Replacing the site chrome](#replacing-the-site-chrome)).
 
 ## Core interfaces
 
@@ -539,9 +599,10 @@ Some of aardvark's own output reads an island's props: each page's Markdown expo
 Each of those conversions is keyed by a **core interface**, named `Name@Version`, and applies to
 every island that lists the interface under `implements`. An island that implements none is
 converted like any other island: the Markdown export and the search index keep its children, and
-the PDF prints the first of its `title`, `label`, `summary` and `heading` props above them. A
-theme doesn't have to implement every interface, and nothing warns when it doesn't; its islands
-just get that plain conversion.
+the PDF prints the first of its `title`, `label`, `summary` and `heading` props above them. The
+PDF prints no piece of the [site chrome](#replacing-the-site-chrome), whichever island renders
+it, even one a page places in its own body. A theme doesn't have to implement every interface,
+and nothing warns when it doesn't; its islands just get that plain conversion.
 
 `vark` implements each interface in the component of the same name: its island, or for a
 Mantine component such as `Badge` or `Image`, the entry in its `base_meta.json`.

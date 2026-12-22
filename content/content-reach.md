@@ -119,7 +119,14 @@ Five fixed kinds, counted per section:
 - **CTA clicks** — a link or button inside a region you [marked](#mark-a-high-value-region).
 - **TOC jumps** — an "On this page" link was clicked, counted against the section it points *to*.
 - **Search arrivals** — the reader landed on this section from your site's search box. No query text crosses over.
-- **Expansions** — an accordion or tab control in this section was used.
+- **Expansions** — an accordion or tab control in this section was used. These count when
+  clicked, whichever library renders them: a tab (`role="tab"`), a `<details>` disclosure's
+  `<summary>`, and an accordion header that is a `<button>` with `aria-expanded` whose
+  `aria-controls`, closed or open, names a `role="region"` panel, whether the panel is always
+  in the page or mounts only when it opens. A menu or popover button carries `aria-expanded`
+  too but controls no region, so it isn't an expansion. A panel the library mounts after a
+  delay (in a React transition, for example) can miss the count: the click then counts as a
+  CTA click inside a [marked region](#mark-a-high-value-region), and otherwise not at all.
 
 The list is closed. Adding a sixth kind takes a new Aardvark release; nothing your pages
 contain can invent one.

@@ -16,6 +16,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{% full_title %}</title>
   {% seo_head %}
+  {% base_script %}
   <script src="{% asset('/_aardvark/color-scheme.js') %}"></script>
   {% ('<script src="' + asset('/_aardvark/banner.js') + '"></script>') if banner_id else '' %}
   <link rel="stylesheet" href="{% asset('/_aardvark/theme.css') %}" />

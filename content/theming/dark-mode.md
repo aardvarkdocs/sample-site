@@ -15,8 +15,10 @@ header). Try it — this page updates instantly.
 ## How it works
 
 Mantine's styling is **attribute-driven**: components read their colors from
-CSS variables keyed on `data-mantine-color-scheme` on `<html>`. So switching
-themes is just flipping that attribute — no React re-render needed.
+CSS variables keyed on `data-mantine-color-scheme` on `<html>`, the attribute the
+default theme keeps the scheme in (a theme can name its own with
+[`colorSchemeAttribute`](/theming/component-library/#themeyaml-keys)). So
+switching themes is just flipping that attribute — no React re-render needed.
 
 - **`themes/vark/color-scheme.js`** runs in `<head>` before paint. It reads the
   saved preference from `localStorage['aardvark-color-scheme']` (or the OS setting

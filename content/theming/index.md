@@ -57,8 +57,10 @@ component library that runs on the React version aardvark bundles: its `theme.ya
 islands runtime and the base library its islands use (see
 [A theme's runtime](/theming/component-library/#a-themes-runtime)). The
 [site chrome](/theming/component-library/#the-themes-islands) — search, the Ask AI assistant and
-the rest of aardvark's own interface — ships with aardvark, not the theme. It is built on Mantine
-whichever theme you use, so a site on another library still bundles Mantine for those parts.
+the rest of aardvark's own interface — ships with aardvark, and a theme can
+[replace](/theming/component-library/#replacing-the-site-chrome) any piece of it. The pieces it
+leaves alone are built on Mantine whichever theme you use, so a site on another library still
+bundles Mantine for those parts.
 
 You don't copy the library to change it. A definition in your project's `components/` with the
 same `name:` replaces the theme's definition of that tag, and a `snippets/<Name>.jsx` replaces
@@ -168,6 +170,7 @@ addition to the usual `data`/`site`/`config`/`page`):
 | `page_url` | The current page's URL |
 | `full_title` | The complete `<title>` text |
 | `seo_head` | The canonical, robots, Open Graph / Twitter, hreflang, and JSON-LD tags |
+| `base_script` | The inline `<script>` handing the page's scripts what only the build knows: the deploy base path, and the theme's color scheme attribute where it isn't Mantine's, as `window.__aardvarkSchemeAttribute`, which vark's `color-scheme.js` and `mermaid-init.js` read. Place it ahead of `color-scheme.js`. `""` when there is nothing to hand over |
 | `theme_style` | The inline `<style>` with the resolved theme variables (palette, syntax colors, background image) |
 | `layout_class` | The page's `mode:` class for the layout grid (`aardvark-mode-wide`, …), `""` for the default layout |
 | `lang` | The page's language code |

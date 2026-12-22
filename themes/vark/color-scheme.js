@@ -7,6 +7,20 @@
   var KEY = 'aardvark-color-scheme';
   var mql = window.matchMedia('(prefers-color-scheme: dark)');
 
+  // A theme stack that names another attribute (theme.yaml colorSchemeAttribute) gets the scheme
+  // applied as that one too: its own rules and the islands read it. The page's base script hands it
+  // over. The scheme the page shows is read back from it, the one this script writes last.
+  var ATTRS = ['data-mantine-color-scheme'];
+  if (window.__aardvarkSchemeAttribute) ATTRS.push(window.__aardvarkSchemeAttribute);
+  function written() {
+    return document.documentElement.getAttribute(ATTRS[ATTRS.length - 1]);
+  }
+  // Read as the stylesheet reads it: its light or dark, else the OS's, as when a theme's own
+  // script clears it or writes another value.
+  function shown() {
+    return resolve(written());
+  }
+
   // In-session shadow of the stored pref: localStorage may refuse the write (private
   // browsing, quota) and would then keep reporting the STALE value, so a choice that
   // failed to persist would be reverted by the next OS flip or provider sync.
@@ -80,7 +94,10 @@
   }
 
   function apply(p) {
-    document.documentElement.setAttribute('data-mantine-color-scheme', resolve(p));
+    var scheme = resolve(p);
+    ATTRS.forEach(function (attr) {
+      document.documentElement.setAttribute(attr, scheme);
+    });
   }
 
   // Run immediately, before the body paints — no animation on the initial scheme.
@@ -129,7 +146,7 @@
   }
   function skipFlashyTransition(vt, act) {
     if (!vt) return;
-    var resolved = document.documentElement.getAttribute('data-mantine-color-scheme');
+    var resolved = shown();
     var schemeOverridesOS = resolved !== (mql.matches ? 'dark' : 'light');
     if (sameUrlNav(act) || resolved === 'dark' || schemeOverridesOS) vt.skipTransition();
   }
@@ -191,7 +208,7 @@
   }
 
   function updateButtons() {
-    var resolved = document.documentElement.getAttribute('data-mantine-color-scheme');
+    var resolved = shown();
     document.querySelectorAll('.aardvark-theme-toggle').forEach(function (btn) {
       // The label names the scheme this click switches TO (the opposite of the current one). The
       // template supplies both, already localized, as data-label-light / data-label-dark (run
@@ -209,19 +226,33 @@
   // assistant's in-panel theme button, which hydrates after this render-blocking <head>
   // script has already bound the static .aardvark-theme-toggle buttons) can flip the scheme
   // through the SAME path — reusing the persisted pref + View-Transitions cross-fade instead
-  // of duplicating it. Callers read the current scheme off the <html> attribute directly.
+  // of duplicating it. Callers read the current scheme off the <html> attribute, as the
+  // stylesheet does: its light or dark, else the OS's, which resolve(value) gives.
   // set/clear route Mantine's own setColorScheme/clearColorScheme (a custom snippet may call
   // them) through this one write path; without them such a call flips the attribute but never
   // persists, and the next navigation reverts the reader's choice.
   //
-  // Their shared tail: Mantine writes the resolved attribute before calling the manager, so
-  // when the visible scheme is already right, just refresh the labels — no no-op animation.
+  // Their shared tail. A transition runs only when the theme's attribute (written()), read as the
+  // stylesheet reads it (shown()), shows another scheme: on vark alone that is Mantine's, which
+  // Mantine, the mirror and this script only ever set to light or dark. Otherwise the theme's
+  // styles already show the scheme, as after Mantine wrote its attribute before calling the manager
+  // or a theme's script wrote or removed its own, so any attribute still behind is written at once,
+  // as the mirror would, and the labels refreshed. A transition there would animate nothing, the
+  // mirror's copy reaching Mantine's attribute before the page is captured, or, with no mirror,
+  // fade vark's styles, which read Mantine's, in after the theme's own had switched; and clicks
+  // made during one land on the page root.
   function settle(p) {
-    if (document.documentElement.getAttribute('data-mantine-color-scheme') === resolve(p)) {
-      updateButtons();
+    var scheme = resolve(p);
+    if (shown() !== scheme) {
+      applyAnimated(updateButtons);
       return;
     }
-    applyAnimated(updateButtons);
+    ATTRS.forEach(function (attr) {
+      if (document.documentElement.getAttribute(attr) !== scheme) {
+        document.documentElement.setAttribute(attr, scheme);
+      }
+    });
+    updateButtons();
   }
 
   window.aardvarkColorScheme = {
@@ -232,7 +263,7 @@
       return resolve(p);
     },
     toggle: function () {
-      var resolved = document.documentElement.getAttribute('data-mantine-color-scheme');
+      var resolved = shown();
       setPref(resolved === 'dark' ? 'light' : 'dark');
     },
     set: function (p) {
@@ -261,9 +292,17 @@
       });
     });
     updateButtons();
-    // Follow OS changes only while the user hasn't made an explicit choice.
+    // Follow OS changes only while the user hasn't made an explicit choice. The labels follow
+    // every one: an attribute a theme script cleared shows the OS's scheme, whatever the choice.
     mql.addEventListener('change', function () {
       if (pref() === 'auto') applyAnimated(updateButtons);
+      else updateButtons();
+    });
+    // And every write of the attribute they're read from, whoever makes it: a theme script's own
+    // control, or Mantine's provider.
+    new MutationObserver(updateButtons).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: [ATTRS[ATTRS.length - 1]],
     });
   }
 

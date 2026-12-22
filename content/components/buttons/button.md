@@ -455,12 +455,30 @@ component('aardvark', 'button', text="See what's included", variant='subtle', ur
 
 ## In the header
 
-The site's top-bar call-to-action buttons take the same fields as this tag. Configure them
-with `topButtons` in `aardvark.config.yaml` — each entry accepts every field below. The
+The site's top-bar call-to-action buttons take the same fields as this tag: a
+`components/button.md` of yours changes `{% raw %}{% button %}{% endraw %}` on your pages, not the
+header. Configure them with `topButtons` in `aardvark.config.yaml` — each entry accepts every
+field below. The
 default is a **Login** (outline) + **Sign up** (grape→pink gradient at 135°) pair;
 set `topButtons: []` to hide them. They are aardvark's own `TopButton` island, part of the
 site chrome rather than this tag, so a `snippets/Button.jsx` override doesn't restyle them:
 override `snippets/TopButton.jsx` for that, or style their `aardvark-top-button` class.
+
+aardvark's own `TopButton` receives the fields of the packaged vark tag that an entry sets, as
+props of the same names. A `TopButton` your theme or a snippet ships receives those of the
+theme's `button` tag, one in your `themes/vark/components/` included, or, under a theme with no
+`button` tag or one that takes any attribute (`passthrough: true`), every field that holds a
+string, number or boolean. Either way, except these:
+
+- `text` is its label (`children`).
+- `url` arrives as `href`, with `target`, `rel` and `download` beside it. An `href` is what
+  makes the button a link: render an `<a>` when it is set and a `<button>` when it is not.
+- `gradientFrom`, `gradientTo` and `gradientDeg` arrive together as `gradient`, an object of
+  `from`, `to` and `deg`.
+- `onclick` is not a prop: it is set on the element your `TopButton` forwards its ref to.
+
+A field an entry leaves out, or sets to `false` or an empty string, is not passed, and neither
+are `children` and `attr`, which name the mount's own slots.
 
 ## Attributes
 
