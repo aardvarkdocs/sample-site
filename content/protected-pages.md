@@ -102,8 +102,11 @@ When adding a custom integration to a protected page, follow these guidelines.
 - Use `append()` or other DOM methods. Calling `document.write()` can erase the page.
 - Put initialization scripts outside shadow roots. Use `src` for async modules
   and keep the last ordered external script in place until initialization finishes.
-- Expose a promise for asynchronous setup, including top-level `await`.
-  The loader dispatches a synthetic `DOMContentLoaded` event. Once the page is
+- If your integration initializes asynchronously, await its setup promise in
+  code that depends on it. The loader doesn't wait for that promise, so
+  `DOMContentLoaded` and `load` can fire before setup finishes, even if a
+  module uses top-level `await`.
+- The loader dispatches a synthetic `DOMContentLoaded` event. Once the page is
   ready, it uses the browser's pending `load` event or dispatches one if it
   already fired.
   `document.readyState` still describes the original password screen.
