@@ -347,10 +347,11 @@ When the Google Analytics integration is configured (`integrations.analytics`),
 search activity is reported automatically — no extra setup:
 
 - a **`search`** event (with `search_term` and the number of `results`) each time a
-  query settles — about 700 ms after typing stops, and once per term per open dialog, so
-  keystrokes don't spam the report (toggling **Exact matches** logs the term again, since it
-  can change the result count). This feeds GA4's built-in *Site search*
-  report, and the `results: 0` events show what people look for but don't find — your
+  query settles — about 700 ms after typing stops, so keystrokes don't spam the report,
+  and not before the search index has loaded. The same term is logged again only after a
+  search for another term, in a newly opened dialog, or when **Exact matches** is toggled,
+  since that can change the result count. These events feed GA4's built-in *Site search*
+  report, and the `results: 0` ones show what people look for but don't find — your
   content gaps.
 - a **`search_select`** event (`search_term`, `url`, `position`) when a result is
   opened, so you can see which queries lead where.
