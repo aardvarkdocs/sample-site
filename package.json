@@ -40,7 +40,7 @@
     "@gfazioli/mantine-led": "4.0.25",
     "@gfazioli/mantine-spinner": "4.1.23",
     "@gfazioli/mantine-flip": "4.0.26",
-    "@gfazioli/mantine-parallax": "4.0.22",
+    "@gfazioli/mantine-parallax": "4.1.0",
     "@gfazioli/mantine-reflection": "3.0.22",
     "@gfazioli/mantine-border-animate": "3.2.3",
     "@gfazioli/mantine-marquee": "5.0.12",
@@ -48,7 +48,7 @@
     "@gfazioli/mantine-compare": "1.0.22",
     "@gfazioli/mantine-mask": "2.0.23",
     "@gfazioli/mantine-scene": "2.2.23",
-    "@gfazioli/mantine-qr-code": "2.2.2",
+    "@gfazioli/mantine-qr-code": "2.3.0",
     "@gfazioli/mantine-rings-progress": "4.1.22",
     "@gfazioli/mantine-select-stepper": "3.0.22",
     "@gfazioli/mantine-book": "1.0.19",
@@ -60,11 +60,11 @@
     "@gfazioli/mantine-split-pane": "4.2.1",
     "@gfazioli/mantine-window": "3.4.10",
     "@gfazioli/mantine-audio": "1.1.14",
-    "@gfazioli/mantine-onboarding-tour": "4.1.12",
+    "@gfazioli/mantine-onboarding-tour": "4.2.0",
     "@gfazioli/mantine-video": "1.2.15",
     "@mantine-bites/lightbox": "2.1.0",
-    "mantine-contextmenu": "9.9.0",
-    "mantine-datatable": "9.9.2"
+    "mantine-contextmenu": "9.9.1",
+    "mantine-datatable": "9.9.3"
   },
   "devDependencies": {
     "@shikijs/twoslash": "^4.6.0",
