@@ -135,12 +135,21 @@ or the color scheme toggle, review the scripts and add
 `data-aardvark-allow-classic-scripts="true"` to the `<script>` tag that loads
 `decrypt.js` on the password screen.
 
-The opt-in covers all external classic scripts in the unlocked page, including
-SVG scripts. With `'strict-dynamic'`, third-party integrations can then read
-the page without their own nonce. The browser still enforces your CSP. A
-nonce-only policy still blocks classic scripts because Aardvark only copies
-the nonce to modules. Inline import maps and speculation rules also need
-their own CSP authorization.
+The opt-in covers every classic script in the unlocked page, including SVG
+scripts. Inline ones also get the loader's nonce, so the script that sets a
+[`basePath`](/deployment/#publishing-under-a-subpath) for diagrams and hover
+cards runs under a policy such as `'nonce-…' 'self'`. External ones don't, so
+your policy still decides which of them load, and a nonce-only policy blocks
+them. With `'strict-dynamic'`, third-party integrations can then read the page
+without their own nonce. The browser still enforces your CSP.
+
+Browsers check script elements against `script-src-elem`, or `script-src` if you
+don't set it, or `default-src` if you set neither. If that directive includes
+`'strict-dynamic'`, the browser runs inline scripts the loader inserts even
+without the opt-in, though Chromium still refuses an SVG one that has no nonce or
+hash. Without `'strict-dynamic'`, a loader authorized by an `integrity` hash has
+no nonce to copy, so add each inline script's own hash to that directive. Inline
+import maps and speculation rules also need their own CSP authorization.
 
 The loader also carries a tiny **inline** `<head>` script and stylesheet that apply your saved
 light/dark choice before the page paints, so a protected page doesn't flash the wrong scheme
