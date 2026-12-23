@@ -407,6 +407,11 @@ baseLibrary:
     `createManager()`) in the browser, and `null` in the prerender. `wrap` runs once for an island
     root, and may run again each time the island around one nested on another runtime re-renders
     it; `createManager()` then returns the same manager each time, so a provider keeps its own.
+    A scheme script of the theme's own that follows a choice saved on another page says so, as
+    vark's does, with `followsOtherPages: true` on `window.aardvarkColorScheme`, and listens from
+    `<head>`, so its `get()` has the new choice before the islands read it. Otherwise a dark saved
+    where the OS is already dark never reaches the providers, and the next OS change turns the page
+    light.
   - `createLibraryTheme(input)` (optional) — makes that theme, once per page load. `input.brand`
     holds the theme's `$brand` colors from `theme.scss`, by name, and `input.fonts` the body and
     heading `font-family` values from `theme.fonts`.

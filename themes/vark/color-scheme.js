@@ -48,8 +48,8 @@
     'NS_ERROR_DOM_QUOTA_REACHED',
     'NS_ERROR_FILE_CORRUPTED',
   ];
-  // Reported once per (message, error name) pair: pref() re-probes storage on every call until
-  // the reader picks a scheme, so a persistently broken store would otherwise log the same
+  // Reported once per (message, error name) pair: every get(), storage event and write of the
+  // attribute probes storage again, so a persistently broken store would otherwise log the same
   // defect on every island mount and every scheme change. Keyed on the name too — not the
   // message alone — so a second, DIFFERENT defect at an already-reported site still surfaces
   // instead of being consumed by the first one's latch.
@@ -72,18 +72,25 @@
     }
   }
 
-  function pref() {
-    var v = memPref;
-    var store = v ? null : storage();
-    if (store) {
-      try {
-        v = store.getItem(KEY);
-      } catch (e) {
-        // Refused read: fall through to 'auto', which is what a first-time reader gets anyway.
-        reportUnlessDenied('could not read the saved color scheme', e);
-        v = null;
-      }
+  // What the store held when this page last loaded, saved or followed a choice (null: none). When it
+  // holds anything else, another page, or a script of the site's own, has saved or cleared the
+  // choice since: follow(), below.
+  var lastStored = null;
+  function stored() {
+    var store = storage();
+    try {
+      return store ? store.getItem(KEY) : lastStored;
+    } catch (e) {
+      // Refused read: no news, so what it last held. Where every read is refused that is null, so
+      // 'auto', which is what a first-time reader gets anyway.
+      reportUnlessDenied('could not read the saved color scheme', e);
+      return lastStored;
     }
+  }
+
+  // The store as it is, not lastStored: a script of the site's own may save under KEY, unheard here.
+  function pref() {
+    var v = memPref || stored();
     // Sanitized on read, not just on write: anything on the page can scribble on localStorage.
     return v === 'light' || v === 'dark' ? v : 'auto';
   }
@@ -101,7 +108,8 @@
   }
 
   // Run immediately, before the body paints — no animation on the initial scheme.
-  apply(pref());
+  lastStored = stored();
+  apply(lastStored);
 
   // Record the reader's platform here too — this is the one script that runs in
   // <head> before first paint. The search keycap ships both modifiers and theme.css
@@ -188,17 +196,25 @@
     }
   }
 
-  // The one persist path: memPref keeps pref() truthful even when the storage write fails.
+  // The one persist path, null to clear: memPref keeps pref() truthful even when the storage write
+  // fails. Nothing locks the store, so another page's save can land on either side of this write:
+  // noting what was there just before it, then what it left, tells an older choice from a newer one.
   function persist(p) {
-    memPref = p;
+    memPref = p || 'auto';
+    lastStored = stored();
     var store = storage();
     if (!store) return;
     try {
-      store.setItem(KEY, p);
+      if (p) store.setItem(KEY, p);
+      else store.removeItem(KEY);
+      lastStored = p;
     } catch (e) {
       // Refused write: memPref above already keeps pref() truthful, so only durability across a
       // reload is lost — in a browser the reader configured to forget site data.
-      reportUnlessDenied('could not save the color scheme', e);
+      reportUnlessDenied(
+        p ? 'could not save the color scheme' : 'could not clear the saved color scheme',
+        e
+      );
     }
   }
 
@@ -255,8 +271,40 @@
     updateButtons();
   }
 
+  // A choice saved or cleared on another page replaces this page's own: in another tab, which sends
+  // a storage event, or while the browser kept this page for Back, which may send none. It applies
+  // at once, with no cross-fade, since the reader made it elsewhere. An event only says when to look,
+  // whatever store or key it names: where two tabs save together, re-reading the store leaves both
+  // on the choice it kept.
+  function follow() {
+    var now = stored();
+    if (now === lastStored) return;
+    lastStored = now;
+    memPref = null;
+    apply(now);
+  }
+  addEventListener('storage', follow);
+  addEventListener('pageshow', follow);
+  // The labels follow every write of the attribute they're read from, whoever makes it: a theme
+  // script's own control, or Mantine's provider. The page looks at the store then too: a control of
+  // the site's own that saves under KEY sends this page no event, and its choice, unnoted, would
+  // hide a change back.
+  new MutationObserver(function () {
+    updateButtons();
+    follow();
+  }).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: [ATTRS[ATTRS.length - 1]],
+  });
+
   window.aardvarkColorScheme = {
+    // This page takes a choice saved on another (follow(), above), so its islands do too. A script
+    // that keeps its page as it was leaves this out, as its get() may read the new choice anyway.
+    followsOtherPages: true,
+    // An island starts from this, and writes it on <html>. So the page takes a choice it finds here
+    // before hearing of it: unnoted, that choice changed back meanwhile would look like none.
     get: function () {
+      follow();
       return pref();
     },
     resolve: function (p) {
@@ -273,14 +321,7 @@
       settle(p);
     },
     clear: function () {
-      memPref = 'auto';
-      var store = storage();
-      try {
-        if (store) store.removeItem(KEY);
-      } catch (e) {
-        // Refused remove: memPref shadows the stale stored value for the rest of the session.
-        reportUnlessDenied('could not clear the saved color scheme', e);
-      }
+      persist(null);
       settle('auto');
     },
   };
@@ -297,12 +338,6 @@
     mql.addEventListener('change', function () {
       if (pref() === 'auto') applyAnimated(updateButtons);
       else updateButtons();
-    });
-    // And every write of the attribute they're read from, whoever makes it: a theme script's own
-    // control, or Mantine's provider.
-    new MutationObserver(updateButtons).observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: [ATTRS[ATTRS.length - 1]],
     });
   }
 

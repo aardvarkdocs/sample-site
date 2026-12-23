@@ -23,7 +23,8 @@ switching themes is just flipping that attribute — no React re-render needed.
 - **`themes/vark/color-scheme.js`** runs in `<head>` before paint. It reads the
   saved preference from `localStorage['aardvark-color-scheme']` (or the OS setting
   when unset) and sets the attribute, avoiding a flash. It also wires the
-  `.aardvark-theme-toggle` button.
+  `.aardvark-theme-toggle` button, and switches the page when the preference is
+  changed [on another page](#default).
 - **`themes/vark/theme.scss`** maps the chrome's colors onto Mantine's own
   variables (`--mantine-color-text`, `--mantine-color-default-border`, …), so
   the chrome and the islands always match — in both schemes.
@@ -53,4 +54,6 @@ to support the default page transition.
 
 With no saved preference the site follows the operating system, and updates live
 if the OS theme changes. Once a visitor clicks the toggle, their choice is
-remembered.
+remembered, and the site's other open pages switch to it without a fade: those in
+other tabs right away, and a page the browser kept for the **Back** button when
+the visitor returns to it.
