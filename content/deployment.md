@@ -67,6 +67,25 @@ for the same path. So the stub is what readers get: a `<meta refresh>` hop carry
 - `aliases: { htmlStubs: false }` stops emitting stubs at all, leaving the `_redirects`
   rule as the only thing at that path — the option to reach for on Cloudflare Pages.
 
+#### Check a redirect after deploying
+
+Send a GET to the old URL without following redirects to see the first response
+a reader receives.
+
+```sh
+curl -sS -D - -o /dev/null https://aardvarkdocs.com/getting-started/quickstart/
+```
+
+On this site the first response is `301` with `Location: /docs/#quickstart`.
+If you expect a host-level redirect, check both the status and the location.
+A `200` can be the HTML alias stub. Inspect the response body for a
+`<meta http-equiv="refresh">` that names the destination.
+
+Then open the old URL in a fresh browser profile and confirm the final page
+loads. For destinations with a fragment, check that the address retains the
+fragment and points to the expected section. The example above should land
+on the Quickstart section of the introduction.
+
 ## Publishing under a subpath
 
 By default a site owns the root of its domain (`https://docs.example.com/`). To publish it
