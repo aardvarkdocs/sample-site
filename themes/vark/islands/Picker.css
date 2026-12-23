@@ -3,7 +3,11 @@
 /* Styles for the {% picker %} built-in (Picker.jsx). The community package's
    own stylesheet is pulled in by the @import above (the only way to load a sub-package .css —
    a JS import would crash the SSR prerender). We only give the picker a little breathing room
-   in the page flow; the wheel chrome itself is owned by @gfazioli/mantine-picker. */
+   in the page flow, and fade its edges (`withMask`) into this page's color, where the package
+   names Mantine's; the wheel chrome itself is owned by @gfazioli/mantine-picker. */
 .aardvark-picker-host {
   margin-block: var(--mantine-spacing-md);
+}
+.mantine-Picker-root {
+  --picker-fade-edge-color: var(--mantine-color-body);
 }

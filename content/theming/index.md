@@ -256,7 +256,7 @@ of the stylesheet only ever references those variables — so changing one value
 whole site. Your theme source can still link `/_aardvark/theme.css`; the output HTML is
 rewritten to the fingerprinted URL.
 
-Each color is a **light/dark pair**, so both schemes are always covered:
+The colors you'll change most are **light/dark pairs**, so both schemes are covered:
 
 ```scss
 // Chrome
@@ -278,10 +278,15 @@ $table-stripe-light:    $neutral-light;  $table-stripe-dark:    $neutral-dark;  
 $table-header-bg-light: $fg-light;       $table-header-bg-dark: $fg-dark;        // header band
 ```
 
+Keep `$bg-light` light, `$bg-dark` dark, and both opaque. Mantine's components bring their own
+text and fill colors for each scheme: on a dark `$bg-light`, accordion titles would still be black
+and cards still white. The header and dialogs have the page's color, so text would show through them.
+
 Because it's real Sass, you can **derive** shades instead of hand-picking each one — the
 active-nav fill is just `rgba($primary-light, 0.12)`, so it tracks the brand automatically. The full set of
 variables — chrome, brand, code, tables, diff, plus advanced semantic colors (API method chips,
-status dots, shadows) — sits grouped and commented at the top of `theme.scss`.
+status dots, shadows), which have one value for both schemes — sits grouped and commented at the
+top of `theme.scss`.
 
 The brand `primary` link color is checked by the build-time [contrast audit](/accessibility/),
 so custom-brand links stay WCAG-readable on both schemes.

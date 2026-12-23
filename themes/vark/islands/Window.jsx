@@ -31,8 +31,8 @@ import './Window.css';
 // defaultY below, so an open window can't spill over the text that follows it.
 // Reserved ONLY while an inline window is actually on screen. The height exists so an open
 // window can't spill over the following text — but holding it unconditionally left a blank gap in
-// three states that render nothing here: opened={false}, after the header's close button fires,
-// and withinPortal (where the window mounts on document.body, not in this host).
+// three states that need none: opened={false}, after the header's close button fires, and
+// withinPortal (the window stays in this host, but `fixed` over the viewport).
 //
 // It is DERIVED, not a constant: `{% window height=700 %}` forwards defaultHeight=700, and a fixed
 // 432 (the package's own 400 default plus twice the 16px offset) would have let any taller window
@@ -73,6 +73,7 @@ const Window = forwardRef(function Window(
   return (
     <div
       className="aardvark-window-host"
+      data-aardvark-tinted={rest.color ? '' : undefined}
       style={
         visible && !withinPortal
           ? { ...HOST_BASE, minHeight: reservedHeight(defaultHeight, defaultY) }

@@ -25,12 +25,21 @@ switching themes is just flipping that attribute — no React re-render needed.
   when unset) and sets the attribute, avoiding a flash. It also wires the
   `.aardvark-theme-toggle` button, and switches the page when the preference is
   changed [on another page](#default).
-- **`themes/vark/theme.scss`** maps the chrome's colors onto Mantine's own
-  variables (`--mantine-color-text`, `--mantine-color-default-border`, …), so
-  the chrome and the islands always match — in both schemes.
+- **`themes/vark/theme.scss`** declares its [colors](/theming/#colors) for the
+  chrome, links, code, tables and diffs as light/dark pairs. Each pair compiles
+  to one CSS variable, such as `--aardvark-bg`, that changes with the attribute.
+  The page's background and text, the header and the menus read these variables.
+  Mantine's components read Mantine's own, so both switch together. The theme sets
+  two of those: `--mantine-color-text`, the text of inputs, menus and the like, to its
+  body text, and `--mantine-color-body` to its page background, so what uses it to
+  match the page does, such as papers and dialogs. Cards, menus, popovers and
+  fieldsets have a fill of Mantine's own, and inside them the second keeps Mantine's color
+  unless you set it, such as to `inherit` on one that you make transparent or fill with it.
+  The theme's other colors, as on API method chips, have one value for both schemes.
 
-Because the chrome reuses Mantine's variables, you rarely need scheme-specific
-CSS. If you do, target the attribute:
+Because a pair's variable holds the right color in both schemes, you rarely need
+scheme-specific CSS: `color: var(--aardvark-fg)` works in either. If you do need
+it, target the attribute:
 
 ```css
 :root[data-mantine-color-scheme="dark"] .my-thing { /* dark-only */ }

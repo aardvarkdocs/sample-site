@@ -101,8 +101,11 @@
   z-index: 2;
   padding: 2px 5px;
   border-radius: var(--mantine-radius-xs) 0 0 0;
-  background: color-mix(in srgb, var(--mantine-color-body) 88%, transparent);
-  color: var(--mantine-color-text);
+  /* An opaque pair of Mantine's, so no map, theme or panel makes the credits hard to read. The prose link rule
+     outranks the one for links below, so its variable needs the same color. */
+  background: var(--mantine-color-default);
+  color: var(--mantine-color-default-color);
+  --aardvark-link: currentColor;
   font-size: 10px;
   line-height: 1.4;
 }

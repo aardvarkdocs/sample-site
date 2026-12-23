@@ -7,6 +7,13 @@
    esbuild's --packages=external Node prerender; see the mantine-subpackage CSS/SSR
    convention).
 
-   Nothing else is needed here: the upstream stylesheet owns the table chrome, and the
-   component honours the active Mantine theme (light/dark) on its own. This file exists so the
-   bundler has a co-located stylesheet to fold in. */
+   The upstream stylesheet owns the table chrome, and the component honours the active Mantine
+   theme (light/dark) on its own. But it names Mantine's page color for the head and, in dark, for
+   sticky cells, so these rules use the variable, which holds this page's. */
+.mantine-ListViewTable-header,
+[data-mantine-color-scheme='dark'] .mantine-ListViewTable-header {
+  background: var(--mantine-color-body);
+}
+[data-mantine-color-scheme='dark'] :where(.mantine-ListViewTable-root) [data-sticky-side] {
+  --lvt-sticky-bg: var(--mantine-color-body);
+}

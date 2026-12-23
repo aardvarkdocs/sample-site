@@ -19,7 +19,7 @@
 /* ---- Common palette — the colors you'll tweak most ---- */
 
 /* Chrome */
-$bg-light:      #ffffff;          $bg-dark:      #1a1b1e;          // page background
+$bg-light:      #ffffff;          $bg-dark:      #1a1b1e;          // page background, shared by dialogs: keep it opaque
 $fg-light:      #1a1b1e;          $fg-dark:      #c9c9c9;          // body text
 $muted-light:   #6b7280;          $muted-dark:   #909296;          // dimmed / secondary text
 $surface-light: #f5f3ff;          $surface-dark: #221d33;          // cards & panels
@@ -198,6 +198,29 @@ body {
   background-repeat: var(--aardvark-bg-repeat, no-repeat);
   background-size: var(--aardvark-bg-size, cover);
   background-attachment: var(--aardvark-bg-attachment, scroll);
+}
+/* Mantine's `body` rule sets both page colors too, and the islands stylesheet that carries it is linked
+   after this one, so it wins a tie. A stronger rule here would also beat a project's plain one in a page's
+   `<style>`. So these set the variables that Mantine's rule reads, over its `:root[data-mantine-color-scheme]`.
+   Mantine also uses the first for what should match the page, such as a Paper or an avatar's ring, and the
+   second for the text of inputs, menus and the like. */
+html:root:root { --mantine-color-body: var(--aardvark-bg); --mantine-color-text: var(--aardvark-fg); --aardvark-page-body: var(--aardvark-bg); }
+/* These have a fixed fill of Mantine's (in an editor, its buttons do), so what matches it inside them needs
+   Mantine's own value, for the nearest scheme: a provider in a snippet can set one for its part. Without
+   JavaScript a page has none, and Mantine fills none of these. An article card fills with the variable.
+   Text in them is this theme's too, as it already is in its own card, on the same fill. `:where` lets a
+   project's own value win, such as `inherit` on one that it makes transparent. The query skips one that has
+   such a value around it, and a browser without style queries skips all. Window.css needs Mantine's text. */
+:where([data-mantine-color-scheme="light"]) { --aardvark-mantine-body: var(--mantine-color-white); --aardvark-mantine-text: var(--mantine-color-black); }
+:where([data-mantine-color-scheme="dark"]) { --aardvark-mantine-body: var(--mantine-color-dark-7); --aardvark-mantine-text: var(--mantine-color-dark-0); }
+:where(
+  .mantine-Card-root:not([data-aardvark-articlecard]), .mantine-Fieldset-root:not([data-variant="unstyled"]),
+  .mantine-Accordion-root[data-variant="separated"], .mantine-Popover-dropdown, .mantine-HoverCard-dropdown,
+  .mantine-Menu-dropdown, .mantine-ColorInput-dropdown, .mantine-Tour-tooltip, .mantine-Window-root,
+  .mantine-Dropzone-root, .mantine-RichTextEditor-root
+) {
+  --aardvark-mantine-body: inherit;
+  @container style(--mantine-color-body: var(--aardvark-page-body)) { --mantine-color-body: var(--aardvark-mantine-body, var(--aardvark-bg)); }
 }
 
 /* Smooth light/dark switch via the View Transitions API. color-scheme.js wraps the

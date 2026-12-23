@@ -8,3 +8,8 @@
 .aardvark-window-host {
   margin-block: var(--mantine-spacing-md);
 }
+
+/* On a `color`, text keeps Mantine's own: the theme's softer black can be too faint there. The rule is weak, and
+   on the island's wrapper where the window has one to itself, so that a project's rule for either wins. */
+:where([data-aardvark-island='Window']:has(> [data-aardvark-tinted])),
+:where(:not([data-aardvark-island='Window']) > [data-aardvark-tinted]) { color: var(--aardvark-mantine-text, var(--mantine-color-text)); }
