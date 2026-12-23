@@ -1,5 +1,6 @@
 import { forwardRef, useCallback, useEffect, useState } from 'react';
 import { Window as CommunityWindow } from '@gfazioli/mantine-window';
+import { useViewportSize } from '@mantine/hooks';
 import './Window.css';
 
 // The island behind the built-in {% window %} tag (window.md).
@@ -36,16 +37,27 @@ import './Window.css';
 //
 // It is DERIVED, not a constant: `{% window height=700 %}` forwards defaultHeight=700, and a fixed
 // 432 (the package's own 400 default plus twice the 16px offset) would have let any taller window
-// overlay the text below. A non-numeric DimensionValue ('50%') falls back to the package default,
-// since the host cannot resolve a percentage of a height it is itself defining.
+// overlay the text below. Match the package's innerHeight/innerWidth on mobile and on resize.
+// Percentages fall back since the host cannot resolve a percentage of its own height.
 const PACKAGE_DEFAULT_HEIGHT = 400;
 const HOST_BASE = { position: 'relative', marginBlock: 'var(--mantine-spacing-md)' };
 
-function reservedHeight(defaultHeight, defaultY) {
-  const h = Number(defaultHeight);
-  const offset = Number(defaultY);
-  return (Number.isFinite(h) && h > 0 ? h : PACKAGE_DEFAULT_HEIGHT)
-    + 2 * (Number.isFinite(offset) && offset > 0 ? offset : 0);
+function dimension(value, fallback, viewport) {
+  // The package accepts whitespace before a unit, but reads only decimal numbers.
+  const match = String(value).trim().match(
+    /^(\+?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*(px|vh|vw)?$/,
+  );
+  if (!match) return fallback;
+  let pixels = Number(match[1]);
+  if (match[2] === 'vh') pixels = (pixels / 100) * viewport.height;
+  if (match[2] === 'vw') pixels = (pixels / 100) * viewport.width;
+  return Number.isFinite(pixels) && pixels > 0 ? pixels : fallback;
+}
+
+function reservedHeight(defaultHeight, defaultY, viewport) {
+  const height = dimension(defaultHeight, PACKAGE_DEFAULT_HEIGHT, viewport);
+  const offset = dimension(defaultY, 0, viewport);
+  return height + 2 * offset;
 }
 
 const Window = forwardRef(function Window(
@@ -65,6 +77,7 @@ const Window = forwardRef(function Window(
   // The package owns visibility after mount (it seeds its own state from `opened` and only
   // re-syncs when that prop CHANGES), so the wrapper mirrors it to know whether to hold space.
   const [visible, setVisible] = useState(opened);
+  const viewport = useViewportSize();
   useEffect(() => setVisible(opened), [opened]);
   const handleClose = useCallback((...args) => {
     setVisible(false);
@@ -76,7 +89,7 @@ const Window = forwardRef(function Window(
       data-aardvark-tinted={rest.color ? '' : undefined}
       style={
         visible && !withinPortal
-          ? { ...HOST_BASE, minHeight: reservedHeight(defaultHeight, defaultY) }
+          ? { ...HOST_BASE, minHeight: reservedHeight(defaultHeight, defaultY, viewport) }
           : HOST_BASE
       }
     >
