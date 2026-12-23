@@ -5,20 +5,19 @@
 // controls, guard against double-processing, and skip island-owned DOM. Mermaid and
 // Markdeep diagrams (<pre class="mermaid">/<pre class="markdeep">, no <code> child) are skipped.
 (function () {
-  // language-* class -> download file extension; anything unmapped falls back to txt.
-  var EXT = {
-    python: 'py', py: 'py', javascript: 'js', js: 'js', jsx: 'jsx',
-    typescript: 'ts', ts: 'ts', tsx: 'tsx', json: 'json', yaml: 'yml', yml: 'yml',
-    bash: 'sh', sh: 'sh', shell: 'sh', console: 'sh', zsh: 'sh', html: 'html',
-    css: 'css', scss: 'scss', sql: 'sql', go: 'go', rust: 'rs', rs: 'rs',
-    java: 'java', c: 'c', cpp: 'cpp', 'c++': 'cpp', csharp: 'cs', cs: 'cs', 'c#': 'cs',
-    ruby: 'rb', rb: 'rb', php: 'php', kotlin: 'kt', swift: 'swift', toml: 'toml',
-    xml: 'xml', md: 'md', markdown: 'md', diff: 'diff', dockerfile: 'dockerfile',
-    text: 'txt', plaintext: 'txt'
-  };
+  // What names a block's download: aardvark's own list, which the islands name theirs by too. A page's
+  // first code block loads it, so that a click needs no network. Without it a block downloads as .txt.
+  var extensions;
+  function loadExtensions() {
+    return import('./code_extensions.js').then(function (list) { return list.extForLang; }, function (e) {
+      console.error('aardvark: could not load the download extensions, so code blocks download as .txt', e);
+      return function () { return 'txt'; };
+    });
+  }
 
   // Pretty labels for the header language pill; unmapped languages fall back to UPPERCASE.
   var LANG_LABEL = {
+    __proto__: null,
     python: 'Python', py: 'Python', javascript: 'JavaScript', js: 'JavaScript', jsx: 'JSX',
     typescript: 'TypeScript', ts: 'TypeScript', tsx: 'TSX', json: 'JSON', yaml: 'YAML', yml: 'YAML',
     bash: 'Bash', sh: 'Shell', shell: 'Shell', console: 'Shell', zsh: 'Shell', html: 'HTML',
@@ -65,18 +64,9 @@
     return raw != null ? raw : code.textContent;
   }
 
-  function langExt(pre, code) {
-    // Twoslash blocks are Shiki-rendered: the <pre> has no language-* class, so the build
-    // stamps the source language on data-aardvark-lang for the download extension.
-    var attr = pre.getAttribute('data-aardvark-lang');
-    if (attr && EXT[attr.toLowerCase()]) return EXT[attr.toLowerCase()];
-    var m = (code.className || '').match(/language-([\w+#.-]+)/);
-    return (m && EXT[m[1].toLowerCase()]) || 'txt';
-  }
-
-  // The source language token (lowercased) for the header pill, or '' if unknown — same two
-  // sources as langExt (the build's data-aardvark-lang, else the language-* class), but the
-  // raw name rather than a download extension.
+  // The block's language (lowercased), for the header pill and the download, or '' if unknown. Its
+  // language-* class names it, except on a twoslash block: Shiki renders those without one, so the build
+  // stamps the language on data-aardvark-lang.
   function codeLang(pre, code) {
     var attr = pre.getAttribute('data-aardvark-lang');
     if (attr) return attr.toLowerCase();
@@ -259,11 +249,14 @@
     // short-circuit before adding the pair.
     pre.classList.add('aardvark-code-enhanced');
 
-    var ext = langExt(pre, code);
+    var lang = codeLang(pre, code);
+    extensions = extensions || loadExtensions();
     var actions = document.createElement('div');
     actions.className = 'aardvark-code-actions';
     actions.appendChild(button('Copy code', ICON_COPY, function (e) { copy(codeText(pre, code), e.currentTarget); }, 'copy'));
-    actions.appendChild(button('Download code', ICON_DOWNLOAD, function () { download(codeText(pre, code), ext); }, 'download'));
+    actions.appendChild(button('Download code', ICON_DOWNLOAD, function () {
+      extensions.then(function (extForLang) { download(codeText(pre, code), extForLang(lang)); });
+    }, 'download'));
 
     // Mount the actions in a persistent header bar — filename/title on the left, a language pill
     // and the copy/download buttons on the right — rather than floating them over the code. A
@@ -280,11 +273,10 @@
     }
     var tools = document.createElement('div');
     tools.className = 'aardvark-code-tools';
-    var langName = codeLang(pre, code);
-    if (langName) {
+    if (lang) {
       var pill = document.createElement('span');
       pill.className = 'aardvark-code-lang';
-      pill.textContent = LANG_LABEL[langName] || langName.toUpperCase();
+      pill.textContent = LANG_LABEL[lang] || lang.toUpperCase();
       tools.appendChild(pill);
     }
     tools.appendChild(actions);

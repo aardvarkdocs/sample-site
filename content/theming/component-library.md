@@ -138,6 +138,10 @@ module is private to aardvark, not one of those below, and can change in any rel
 import { sanitizeHref } from '@aardvark/islands/safe-href';
 ```
 
+Some of the modules are hooks that do what a piece of the site chrome does and leave its markup to
+you. A hook's getters return the props to spread on each part. Those for a button set
+`type="button"`, so it never submits a form you draw around it.
+
 #### `@aardvark/islands/safe-href`
 
 `sanitizeHref(href)` returns `href` when it is an http(s) or relative URL and `undefined`
@@ -343,6 +347,102 @@ and `onClick`. The hook sends the `search`, `search_select` and `search_ask_ai` 
 Content Reach on, the page a result opens counts a
 [search arrival](/content-reach/#deliberate-actions).
 
+#### `@aardvark/islands/assistant-parts`
+
+Two parts of the [reader assistant](/ai-assistant/)'s transcript, drawn in native elements, with
+their styles, except the frame and buttons of fenced code: your theme's stylesheet draws those, as
+it does on a page (`.aardvark-code-decorated`, `.aardvark-code-actions` and `.aardvark-code-btn`).
+`AssistantMessageMarkdown({ content, activeStream })` renders an answer's Markdown:
+paragraphs, headings, lists, tables, thematic breaks, inline code, emphasis, fenced code with the
+`CodeActions` buttons above, and links, of which only `https:` and `mailto:` ones stay links. Pass
+`activeStream` while the answer is still arriving: its code is highlighted once it turns false, and
+an answer whose props haven't changed is not parsed again. Put it inside an element with the class
+`aardvark-ai-bubble`, which its styles and the site's code colors look for.
+`AttachChip({ a, thumb, children })` draws a file the reader attached, `a` being its
+`{ name, kind }`: the name beside an icon for its `kind` (`image`, `pdf` or `text`), or beside
+`thumb`, the URL of an image's preview, then `children`, such as a Remove button.
+
+#### `@aardvark/islands/ai-assistant`
+
+The [reader assistant](/ai-assistant/), without its markup. `useAiAssistant(props, ref)` takes the
+props aardvark gives the `AiAssistant` island and the ref that island is handed. It finds the pages
+of your site that bear on a question, streams the answer from the
+[Aardvark cloud gateway](/ai-gateway/) and keeps the conversation as the reader moves between pages
+in the same browser tab. It opens the panel in each way the table under
+[Replacing the site chrome](#replacing-the-site-chrome) lists for `AiAssistant`, closes it on
+<kbd>Esc</kbd>, gives the question field focus when it opens and hands focus back when it closes,
+and puts the class `aardvark-ai-open` on `<body>` while it is open.
+
+It returns `L`, the assistant's strings, each in English when the props leave it out. The ones an
+island draws are `trigger`, `title`, `close`, `fullscreen`, `exitFullscreen`, `clear`,
+`clearConfirm`, `clearConfirmYes`, `clearConfirmNo`, `disclaimer`, `thinking`, `reasoning`,
+`sources`, `thumbsUp`, `thumbsDown`, `copy`, `copied`, `escalatePrefix`, `escalateLabel`, `send`,
+`attach`, `attachRemove`, `attachDropHint`, `installApp`, `installHintIos`, `zoomIn`, `zoomOut`,
+`switchToDark` and `switchToLight`; the hook puts the rest into the values below. `brand`,
+`standalone` and `topAskButton` are the props of those names. `brand` is the site's `name` and home
+link (`href`), with its logo as `light`, `dark` and `alt` when it has one. While `topAskButton` is
+false, aardvark's own island draws the trigger visually hidden rather than leaving it out: a screen
+reader opens the panel with it, and focus has it to return to. `mounted` is true once the island has
+mounted in the browser, and `portal(node)` draws `node` into `<body>` from then on and nothing
+before: draw the panel and the ask bar with it. `opened`, `toggle()` and `close()` are the panel's.
+aardvark's own island draws the panel while it is closed too, its stylesheet hiding it
+(`visibility: hidden`, so nothing in it takes focus) until its `data-open` is `true`. `fullscreen`
+is `{ on, toggle }`. `zoom` is `{ shown, value, min, max, step, by }`, `by(delta)` keeping `value`
+from `min` to `max`, and `scheme` (`light` or `dark`) and `toggleScheme()` are the page's color
+scheme: aardvark's own island draws both sets of controls only while `zoom.shown`, which is while
+the assistant fills the page.
+
+`messages` is the conversation. A message has a `role`, `user` or `assistant`, and its `content`. A
+question that went out with background for the model has the reader's own words in `display`, to
+draw in place of `content`, and one sent with files lists them in `attachments`, each with a `name`,
+a `kind` and, for an image, a `thumb`, for `AttachChip`. An answer's `content` is Markdown for
+`AssistantMessageMarkdown`; it can also have `reasoning`, the model's thinking as plain text, `ctx`,
+the pages it drew on as `[{ url, title }]`, and `vote`, `up` or `down` once the reader has rated it.
+Run each of those URLs through `sanitizeHref` before making it a link. `turn(i)` says how to draw
+the `i`th message: `active`, true for the answer that is arriving; `waiting`, true until that answer
+has text; `working`, the progress line to draw with it, `{ text, announced }`, or `null`, `text`
+being for the eye (`null` while the live `reasoning` stands in for it) and `announced` for a live
+region; `done`, true for a finished answer, the only message the reader can rate or copy; and
+`escalate`, true for the one answer the escalation link goes under. `vote(i, up)` rates an answer,
+once, and `copyAnswer(i)` copies its Markdown; both ignore a message that is not `done`, and an `i`
+that is not a whole number (a string such as `'1'` included).
+`copiedIndex` is the index of the answer whose copy has just landed, or `false`. `escalation` is the
+[`escalationEmail`](/ai-assistant/#options) link, `{ href, onClick }`, or `null` without one.
+`streaming` is true while an answer arrives. `status` is `null`, or what keeps the assistant from
+answering (`notConfigured`, `unavailable`, `rateLimited`, `exhausted` or `attachmentsTooLarge`), and
+`notice` is the text to show for it, which aardvark's own island draws with the escalation link.
+
+`clear` starts a new chat: `request()` turns `confirming` on when there is a conversation to lose
+(or off again), and starts one at once when there is none; `confirm()` clears the conversation, and
+`setConfirming(false)` keeps it. `install` offers the
+[installed app](/ai-assistant/#install-it-as-an-app): `shown`, true when the reader can install it;
+its button's `onClick`; and `expanded`, true while `installHintIos` is to show, and `undefined` when
+the browser asks the reader itself. `attach` holds the files for the next question: `enabled`, true
+once the site's settings have loaded and allow [attachments](/ai-gateway/#reader-attachments);
+`items`, each with an `id`, a `name`, a `kind` and, for an image, its `dataUrl`, the preview
+`AttachChip` takes; `remove(id)`; `error`, what to say about a file it refused; `pick()`, which opens
+the browser's file picker, and `disabled`, true while it opens none; and `dragOver`, true while the
+reader drags a file over the panel. `float` is the ask bar: draw it while `shown`, with its send
+button off while `disabled`.
+
+The getters return the props to spread on each part, in the order aardvark's own island spreads
+them: `getTriggerProps()` on the **Ask AI** button, its `ref`, `onClick`, `aria-label`,
+`aria-expanded` and `aria-controls`; `getPanelProps()` on the panel, its `id`
+(`aardvark-ai-panel`), its state as `data-open`, `data-fullscreen`, `data-standalone` and
+`data-dragover`, a dialog's role and name, `aria-hidden` while it is closed, the handlers that take
+a dropped file, and a `style` that sets `--aardvark-ai-zoom`, the reader's zoom, for your stylesheet
+to apply (`zoom: var(--aardvark-ai-zoom, 1)`); `getLogProps()` on the element that scrolls the
+messages, whose `ref` keeps the newest in view until the reader scrolls up; `getTextareaProps()` on
+the question field, whose `onChange` takes the field's change event, `onKeyDown` sends on
+<kbd>Enter</kbd> but not on
+<kbd>Shift</kbd>+<kbd>Enter</kbd>, and `onPaste` attaches a pasted file; `getSendProps()` on the
+send button; `getFileInputProps()` on a visually hidden `<input>`, drawn while `attach.enabled`,
+which `attach.pick()` opens; and `getFloatFormProps()` and `getFloatInputProps()` on the ask bar's
+form and its field. On the installed app's `/_assistant/` page, which holds the assistant alone,
+`toggle()`, `close()` and `fullscreen.toggle()` do nothing. The hook reports each finished answer
+(unless [`store_history`](/ai-assistant/#options) is off), each vote, and the escalation link as it
+is shown and followed, to your [Aardvark cloud dashboard](/ai-assistant/#the-analytics-dashboard).
+
 ### Islands runtimes
 
 aardvark provides two more modules under `@aardvark/islands/<name>`, and they are not for an
@@ -468,7 +568,7 @@ and a project's `snippets/<Name>.jsx` still replaces either.
 | --- | --- | --- | --- |
 | `Search` | The search box in the header. | `search` is on, the default. | It opens on <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>K</kbd>, even in a text field, on <kbd>/</kbd> outside one, and on the window event `aardvark-search-open`, whose `detail.query` fills in the search: a knowledge base's ask field sends it on a site without the reader assistant. It sends the `search`, `search_select` and `search_ask_ai` events of [Analytics](/search/#analytics), and hands a query to the assistant with the `aardvark-ai-ask` event below. |
 | `NotFoundSuggestions` | The "were you looking for…" links on the 404 page. | `search` is on ([404 suggestions](/search/#404-suggestions)). | It renders nothing until it has suggestions, so a 404 page without any shows only its own message. |
-| `AiAssistant` | The header's **Ask AI** button, the ask bar pinned to the bottom of each page, and the chat panel they open, which the installed app's `/_assistant/` page shows alone. | `ai.assistant` is enabled ([Enable it](/ai-assistant/#enable-it)); it is off by default. | It opens on <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>I</kbd>, on a click on any `[data-aardvark-ask-ai]` element (the page's **Ask a question** action is one), on an address with `?ai-chat=open`, and on the window event `aardvark-ai-ask`, whose `detail.prompt` is a question and `detail.send` asks it at once: search and a knowledge base's ask field send it. While its panel is open, `<body>` has the class `aardvark-ai-open`, which vark's layout reads to make room for the panel. What it renders outside its mount point, as aardvark's renders its panel into `<body>`, it renders only once it has mounted in the browser. On the [installed app](/ai-assistant/#install-it-as-an-app)'s `/_assistant/` page, which holds it alone, it gets `standalone: true`, with `topAskButton` and `bottomTextField` false. There it starts open, fills the page and stays open, as the page has nothing else to show: aardvark's shows no close button and doesn't close on <kbd>Esc</kbd> or <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>I</kbd>. |
+| `AiAssistant` | The header's **Ask AI** button, the ask bar pinned to the bottom of each page, and the chat panel they open, which the installed app's `/_assistant/` page shows alone. | `ai.assistant` is enabled ([Enable it](/ai-assistant/#enable-it)); it is off by default. | It opens on <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>I</kbd>, on a click on any `[data-aardvark-ask-ai]` element (the page's **Ask a question** action is one), on an address with `?ai-chat=open`, and on the window event `aardvark-ai-ask`, whose `detail.prompt` is a question and `detail.send` asks it at once, or leaves it in the panel's question field while an earlier answer is still arriving: search and a knowledge base's ask field send it. While its panel is open, `<body>` has the class `aardvark-ai-open`, which vark's layout reads to make room for the panel. What it renders outside its mount point, as aardvark's renders its panel into `<body>`, it renders only once it has mounted in the browser. On the [installed app](/ai-assistant/#install-it-as-an-app)'s `/_assistant/` page, which holds it alone, it gets `standalone: true`, with `topAskButton` and `bottomTextField` false. There it starts open, fills the page and stays open, as the page has nothing else to show: aardvark's shows no close button and doesn't close on <kbd>Esc</kbd> or <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>I</kbd>. |
 | `PageFeedback` | "Was this page helpful?" at the end of each page. | `pageFeedback` is on, the default ([Page ratings](/analytics/#page-ratings)), and the theme's layout mounts it, as vark's does. | It sends the `page_rating` and `page_rating_comment` events of [Page ratings](/analytics/#page-ratings). |
 | `Survey` | The survey card at the end of each page. | `survey` is enabled ([Reader surveys](/survey/)); it is off by default. | It sends the `survey_impression`, `survey_response` and `survey_complete` events of [What gets recorded](/survey/#what-gets-recorded), and keeps the [consent gate](/survey/#consent-gating): with `requireConsent` set, it shows and sends nothing until `window.aardvarkConsent` grants consent, and checks again on the window event `aardvark-consent`. |
 | `SiteBreadcrumbs` | The breadcrumb trail at the top of each page but the home page. | `breadcrumbs` is on, the default ([Breadcrumbs](/theming/#breadcrumbs)). | The last crumb, the current page, is no link and carries `aria-current="page"`. vark's layout puts the trail in a labelled `<nav>`, so a replacement renders the trail alone. |
@@ -495,16 +595,17 @@ placeholder, with the theme's other islands, while the pieces the theme doesn't 
 working.
 
 With the reader assistant on, aardvark's own pieces also report to your Aardvark cloud
-dashboard: the search box its [search analytics](/search/#search-analytics-dashboard-ai-enabled-sites),
+dashboard: the assistant its [conversations and votes](/ai-assistant/#the-analytics-dashboard), the
+search box its [search analytics](/search/#search-analytics-dashboard-ai-enabled-sites),
 page feedback its [ratings and comments](/analytics/#ratings-in-the-aardvark-cloud-dashboard), and
 the survey its [full answers](/survey/#full-comments-with-the-ai-assistant). With
 [Content Reach](/content-reach/#deliberate-actions) on, the search box also tells Content Reach
 when a search leads to a page, and that page counts a search arrival. Those pieces do all of this
 through their hooks, so a replacement that draws its piece with
-[`useSearch`](#aardvarkislandssearch), [`usePageFeedback`](#aardvarkislandspage-feedback) or
-[`useSurvey`](#aardvarkislandssurvey), handing the hook the props it is given and spreading the
-props its getters return, reports the same way. A replacement not built on its piece's hook does
-none of this.
+[`useAiAssistant`](#aardvarkislandsai-assistant), [`useSearch`](#aardvarkislandssearch),
+[`usePageFeedback`](#aardvarkislandspage-feedback) or [`useSurvey`](#aardvarkislandssurvey),
+handing the hook the props it is given and spreading the props its getters return, reports the same
+way. A replacement not built on its piece's hook does none of this.
 
 A replacement also takes over its piece's accessibility. Readers count on what the
 [Accessibility](/accessibility/) page promises, its
