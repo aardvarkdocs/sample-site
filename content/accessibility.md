@@ -139,9 +139,12 @@ a11y:
 # a11y: false           # shorthand to turn the audit off entirely
 ```
 
-The audit runs against your theme's actual palette every build. The shipped default palette is
-already AA-clean, so a stock site stays quiet; a custom `theme.scss` that dips below the ratio
-gets a warning.
+The audit runs against your theme's actual palette every build, read as the page applies it: a
+later `:root` block overrides an earlier one, and a color your dark block leaves out keeps its
+light value in dark mode. Rules inside `@media`, such as print styles, aren't checked, and neither
+are colors you set outside the theme's stylesheet, such as in a root `custom.css`. The shipped
+default palette is already AA-clean, so a stock site stays quiet; a custom `theme.scss` that dips
+below the ratio gets a warning.
 
 ## Writing accessible content
 
