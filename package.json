@@ -77,6 +77,10 @@
   },
   "overrides": {
     "esbuild": "0.28.2",
+    "linkedom": {
+      "domutils": "^4.1.2",
+      "htmlparser2": "11.0.0"
+    },
     "miniflare@4.20260617.1": {
       "sharp": "0.35.5"
     },
