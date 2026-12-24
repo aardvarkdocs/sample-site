@@ -9,6 +9,19 @@
   margin-block: var(--mantine-spacing-md);
 }
 
+/* The package measures this area for its layout commands. A window with
+   explicit bounds can move above it. Keep unused space out of page flow
+   and let clicks reach the following text. */
+.aardvark-window-area {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+}
+
+.aardvark-window-area > * {
+  pointer-events: auto;
+}
+
 /* On a `color`, text keeps Mantine's own: the theme's softer black can be too faint there. The rule is weak, and
    on the island's wrapper where the window has one to itself, so that a project's rule for either wins. */
 :where([data-aardvark-island='Window']:has(> [data-aardvark-tinted])),
