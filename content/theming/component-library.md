@@ -336,8 +336,9 @@ The getters return the props to spread on each part, in the order aardvark's own
 them: `getTriggerProps()` on the header button, its `ref`, `onClick` and `aria-label`;
 `getDialogProps()` on the dialog; `getInputProps()` on the search field, its `placeholder`,
 `value`, `onChange`, which takes the field's change event, `onKeyDown`, which moves the highlight
-on <kbd>↑</kbd> and <kbd>↓</kbd> and, on <kbd>Enter</kbd>, opens the highlighted result or asks
-the assistant, and the attributes of a combobox; `getListboxProps()` on the list of options, its
+on <kbd>↑</kbd> and <kbd>↓</kbd>, opens the highlighted result or asks the assistant on
+<kbd>Enter</kbd> and closes the box on <kbd>Esc</kbd>, and the attributes of a combobox;
+`getListboxProps()` on the list of options, its
 `ref` keeping the highlighted option in view; `getAskAiOptionProps()` on the ask-AI row, which
 comes first; and `getOptionProps(i)` on the `i`th of `results`. An option's props are its `id`,
 `role`, `aria-selected` (true for the highlighted option), `onMouseEnter`, which highlights it,
@@ -612,7 +613,11 @@ A replacement also takes over its piece's accessibility. Readers count on what t
 [keyboard shortcuts](/accessibility/#keyboard-shortcuts) included: every control reachable and
 operable from the keyboard with a visible `:focus-visible` ring, controls named and their state
 exposed (`aria-expanded`, `aria-current`), decorative parts `aria-hidden`, motion that respects
-`prefers-reduced-motion`, and text at WCAG 2.1 AA contrast.
+`prefers-reduced-motion`, and text at WCAG 2.1 AA contrast. `useSearch` and `useAiAssistant` ignore
+an <kbd>Enter</kbd>, arrow key or <kbd>Esc</kbd> that a reader's input method takes to compose
+Japanese, Chinese or Korean, which has the `keyCode` 229. Ignore those in your own key handlers too.
+If your library's dialog closes itself on <kbd>Esc</kbd>, have it leave the search field's
+<kbd>Esc</kbd> to `useSearch`.
 
 ## Island metadata
 
