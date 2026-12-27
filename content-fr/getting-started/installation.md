@@ -26,6 +26,16 @@ n'embarque pas — la première compilation lance alors `npm ci`/`npm install` p
 vous (désactivable avec `AARDVARK_NO_AUTO_NPM`), et un `node_modules` que vous
 installez vous-même prend toujours le pas sur la chaîne embarquée.
 
+Un dossier qui ne contient que `content/` est lui aussi compilé avec le thème
+complet, recherche et boutons d'en-tête compris, même à l'intérieur d'un projet
+JavaScript qui installe sa propre version de React (sauf s'il utilise Yarn
+Plug'n'Play). Dès qu'un dossier situé dans un tel projet a son propre snippet, son
+propre îlot de thème ou sa propre bibliothèque de composants, il est compilé avec les
+paquets de ce projet, pour que vos composants et les composants intégrés partagent
+une seule copie de React. S'il y manque des paquets dont le thème a besoin, donnez au
+dossier son propre `package.json` : lancez `vark new` sur un dossier vide, copiez
+dans le vôtre le `package.json` qu'il écrit, puis lancez-y `npm install`.
+
 ## Installer avec Homebrew (macOS)
 
 Le moyen le plus rapide sur un Mac — installe un binaire autonome, aucun Python

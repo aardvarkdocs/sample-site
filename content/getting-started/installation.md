@@ -26,6 +26,15 @@ for packages or versions Aardvark doesn't ship — then the first build runs
 `npm ci`/`npm install` for you (opt out with `AARDVARK_NO_AUTO_NPM`), and a
 `node_modules` you install yourself always takes over from the shipped toolchain.
 
+A folder holding only `content/` builds with the full theme too, search and header
+buttons included, even inside a JavaScript project that installs its own version of
+React (unless it uses Yarn Plug'n'Play). Once a folder inside such a project has a
+snippet, a theme island or a component library of its own, it builds from that
+project's packages instead, so that your components and the built-in ones share one
+copy of React. If those don't include everything the theme needs, give the folder a
+`package.json` of its own: run `vark new` on an empty folder, copy the
+`package.json` it writes into yours, and run `npm install` there.
+
 ## Install with Homebrew (macOS)
 
 The quickest way on a Mac — installs a self-contained binary, no Python required:

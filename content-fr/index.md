@@ -83,7 +83,11 @@ Rien à installer et rien à télécharger : aardvark embarque la chaîne d'outi
 îlots — React, Mantine et esbuild, qu'il utilise pour regrouper les composants que
 vous intégrez — et votre premier `vark dev` ou `vark build` la met en place
 automatiquement dans le `.aardvark-cache/` du projet (Node.js est le seul
-prérequis). Ne lancez `npm install` vous-même que si vous ajoutez des paquets
+prérequis). Un dossier que vous n'avez pas créé avec `vark new`, et qui ne contient
+que `content/`, reçoit la même chaîne d'outils et le même thème. Avant d'y installer
+un paquet, copiez-y le `package.json` qu'écrit `vark new` : sans lui, l'installation
+laisse de côté les paquets du thème.
+Ne lancez `npm install` vous-même que si vous ajoutez des paquets
 qu'aardvark n'embarque pas — un `node_modules` à vous prend toujours le pas — et
 définissez `AARDVARK_NO_AUTO_NPM` si vous ne voulez jamais qu'aardvark lance npm
 à votre place.

@@ -91,6 +91,10 @@ There's nothing to install and nothing to download: aardvark ships the islands
 toolchain — React, Mantine, and esbuild, which it uses to bundle the components
 you embed — and your first `vark dev` or `vark build` stages it into the
 project's `.aardvark-cache/` automatically (Node.js is the one prerequisite).
+A folder you didn't scaffold, with nothing in it but `content/`, gets the same
+toolchain and the same theme. Before you install a package there, copy in the
+`package.json` that `vark new` writes: an install without it leaves the theme's own
+packages out.
 Run `npm install` yourself only if you add packages aardvark doesn't ship — a
 `node_modules` of your own always takes over — and set `AARDVARK_NO_AUTO_NPM`
 if you never want aardvark running npm on your behalf.
