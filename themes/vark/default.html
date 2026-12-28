@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>{% full_title %}</title>
+  <title>{% escape(full_title) %}</title>
   {% seo_head %}
   {% base_script %}
   <script src="{% asset('/_aardvark/color-scheme.js') %}"></script>

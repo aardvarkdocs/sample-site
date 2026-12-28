@@ -163,12 +163,12 @@ addition to the usual `data`/`site`/`config`/`page`):
 | --- | --- |
 | `content` | The rendered page HTML |
 | `not_found_html` | The 404 page's "Were you looking for…" search suggestions island; `""` on every other page (see below) |
-| `title` | The page title |
+| `title` | The page title, as plain text: print it with `escape(title)` |
 | `nav_html` | The page's isolated left nav, built from front-matter menus |
 | `breadcrumbs_html` | The breadcrumb trail (a Mantine island), or `""` |
 | `toc_html` | The on-this-page table of contents |
 | `page_url` | The current page's URL |
-| `full_title` | The complete `<title>` text |
+| `full_title` | The complete `<title>` text, the page title and the site's name, as plain text: print it with `escape(full_title)` |
 | `seo_head` | The canonical, robots, Open Graph / Twitter, hreflang, and JSON-LD tags |
 | `base_script` | The inline `<script>` handing the page's scripts what only the build knows: the deploy base path, and the theme's color scheme attribute where it isn't Mantine's, as `window.__aardvarkSchemeAttribute`, which vark's `color-scheme.js` and `mermaid-init.js` read. Place it ahead of `color-scheme.js`. `""` when there is nothing to hand over |
 | `theme_style` | The inline `<style>` with the resolved theme variables (palette, syntax colors, background image) |
@@ -180,7 +180,7 @@ addition to the usual `data`/`site`/`config`/`page`):
 | `banner_html` / `banner_id` | The announcement banner and its id (`""` when there is none) |
 | `css_files` / `js_files` | Your root CSS/JS assets, already rewritten to fingerprinted build URLs |
 | `head_extra` / `body_extra` | Integration + islands tags |
-| `t(key)` / `escape(s)` | Translate a UI string into the page's language; escape a string for use in an HTML attribute |
+| `t(key)` / `escape(s)` | Translate a UI string into the page's language; escape plain text for use in HTML, in an attribute or between tags |
 | `asset(path)` | Resolve a stable path (`/_aardvark/theme.css`, `/img/logo.svg`) to its fingerprinted build URL |
 
 Because it's the same engine, you can use Python, `component(...)`, and
