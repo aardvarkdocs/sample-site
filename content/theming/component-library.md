@@ -112,6 +112,11 @@ case would be one file on a case-insensitive disk, and two islands or helpers wh
 warns about the other; the islands that are that file or import it render as their static
 placeholders.
 
+Your islands compile with the `tsconfig.json` (or `jsconfig.json`) in your site's root folder or,
+without one, the nearest above it. One inside `themes/` isn't read. That file affects an island as it
+does a [custom snippet](/authoring/custom-snippets/#write-one): with `"jsx": "react"`, for example,
+each needs `import React from 'react'`, a copy of one of vark's included.
+
 The listing islands (`KnowledgeBase`, `ArticleList` and `Changelog`) take the English defaults of
 their headings, buttons and messages from `islands/_ui_strings.json`, and the build localizes
 and translates those labels from the same file. A copy of it in your `islands/` replaces the

@@ -25,7 +25,7 @@ component. Its props arrive as the component's props, and anything you wrap beco
 
 ```jsx
 // snippets/Stepper.jsx
-import { forwardRef, useState } from 'react';
+import React, { forwardRef, useState } from 'react';
 import { Button } from '@mantine/core';
 
 const Stepper = forwardRef(function Stepper({ label = 'Clicks', start = 0 }, ref) {
@@ -54,6 +54,19 @@ does exactly that.
   measured size) behind a `mounted` flag set in an effect. Otherwise the prerender of that
   page fails (it then mounts client-side only), or the baked markup disagrees with what the
   browser renders and React replaces it on load — the reflow prerendering exists to avoid.
+- **Your `tsconfig.json` applies.** A snippet compiles with the nearest `tsconfig.json` (or
+  `jsconfig.json`) above it, which may be that of an app your docs live in. One linked in from outside
+  your site compiles with the nearest from your site's root folder up, never with one beside the
+  original file. With `"jsx": "react"` there, a snippet needs `import React from 'react'`, as the app's
+  own components do. If `jsxFactory`, `jsxFragmentFactory`, `jsxImportSource` or
+  `"jsx": "react-jsxdev"` there breaks a snippet, give it that import and, on its first line, this comment:
+  `/** @jsxRuntime classic @jsx React.createElement @jsxFrag React.Fragment */`.
+- **Import your own files by relative path.** An `import` statement can't use an alias such as
+  `@/lib`. `paths` can point an installed package at a file of yours, but a `.jsx` snippet can't
+  import from `@mantine/core` a component that only your file exports. A snippet linked in from
+  outside your site can import only files beside the original: `./helper.js`, not `../lib/helper.js`.
+  A component from elsewhere in the app can bring the app's own copy of React with it, and then it
+  fails in the browser.
 - **A snippet's name wins.** `snippets/Button.jsx` replaces Mantine's `Button` everywhere
   `component('Button')` is called — the built-in `{% raw %}{% button %}{% endraw %}` tag
   included — see
