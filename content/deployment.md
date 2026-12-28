@@ -51,21 +51,42 @@ explicitly (`AARDVARK_BUILD_SHA=$GITHUB_SHA vark build`).
 
 ### Redirects
 
-Page `aliases:` and config `redirects:` (see [Generated files](/llms-and-sitemap/))
-make `vark build` write a `_redirects` file. **Cloudflare Pages, Netlify, and
-Vercel** read it and serve true `301`s; other hosts ignore it, but per-page aliases
-still work everywhere through their HTML stub pages.
+Old URLs keep working through page `aliases:` and config `redirects:` (see
+[Generated files](/llms-and-sitemap/#-redirects-and-alias-stubs)). An alias gets both a small HTML
+stub page at the old path and a `301` line in the `_redirects` file; a `redirects:` rule gets only
+the line. With these defaults, what a visitor to an old URL gets depends on the host:
 
-A per-page alias produces **both** — a stub file at the old path *and* a `_redirects`
-line for it — and on Cloudflare Pages and Netlify a real file wins over a redirect rule
-for the same path. So the stub is what readers get: a `<meta refresh>` hop carrying
-`rel=canonical` + `noindex`, rather than a true `301`. Two ways to change that:
+| Host | A page's `aliases:` | A `redirects:` rule |
+| --- | --- | --- |
+| Cloudflare (Pages or Workers static assets) and [`vark serve`](/self-hosting/) | A `301` to the new page | The redirect |
+| Netlify | The stub page, which forwards to the new page | The redirect. If the site has a file at that path, only if the rule is forced, with `force: true` or Netlify's `!` |
+| Hosts that don't read `_redirects`, such as Vercel, GitHub Pages and S3 | The stub page, which forwards to the new page | No effect: the old URL is a 404, unless the site still has a page there |
 
-- `aliases: { force: true }` appends Netlify's trailing `!` to the alias lines, which
-  puts the `301` ahead of the file. **Cloudflare Pages ignores `!`**, so this is a
-  Netlify-only lever.
-- `aliases: { htmlStubs: false }` stops emitting stubs at all, leaving the `_redirects`
-  rule as the only thing at that path — the option to reach for on Cloudflare Pages.
+So an alias for a URL like `/old/`, `/old.html` or `/old.htm` takes the visitor to the new page on
+every host. For another kind of file, such as `/old.php`, use a `redirects:` rule: a host may not serve
+that stub as a web page.
+
+A stub answers `200` rather than `301`, then sends the browser on at once. Google treats that as a
+permanent redirect, so its results move to the new URL too. On a host that doesn't read `_redirects`,
+a `redirects:` rule has to go in the host's own redirect settings, if it has any.
+
+On Cloudflare and `vark serve`, the trailing slash of an old path matters. An alias for `/old/` still
+works at `/old`, thanks to its stub page. A `redirects:` rule for `/old/` doesn't, so add a second one
+for `/old`. On `vark serve`, write an alias that ends in a version without the slash: `/docs/v1.2` also
+works at `/docs/v1.2/`, but not the other way round. Netlify ignores the trailing slash.
+
+Three settings change this:
+
+- `aliases: { force: true }` makes Netlify answer with the `301` instead of the stub, by adding
+  Netlify's `!` to the line. **Use it only on Netlify.** Cloudflare rejects a line with a `!`, so
+  visitors there get the stub instead of the `301`. A `redirects:` rule with `force: true` has no
+  stub to fall back on, so on Cloudflare it does nothing.
+- `aliases: { htmlStubs: false }` writes no stub pages, only the `301` lines. On a host that doesn't
+  read `_redirects`, the old URLs are then 404s. On Cloudflare and `vark serve`, an alias for `/old/`
+  then stops working at `/old`, so list both.
+- `aliases: { redirectsFile: false }` adds no lines to `_redirects`. An alias then gets its stub page
+  on every host, and `redirects:` rules do nothing. On `vark serve`, an alias that ends in a version
+  then works only with the slash, as `/docs/v1.2/`.
 
 ## Publishing under a subpath
 

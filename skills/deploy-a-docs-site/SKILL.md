@@ -10,7 +10,7 @@ description: Build an Aardvark documentation site and deploy it to a static host
 2. From the project root, run `vark build`. The static site is written to the
    `build/` directory, including the generated `_redirects` and `_headers` files.
 3. Preview it locally with `vark dev` (live-reload while you edit) or serve the
-   production build exactly as a host would with `vark serve`.
+   production build as a host would with `vark serve`.
 4. Upload the contents of `build/` to any static host — Cloudflare Pages, Netlify,
    S3, or GitHub Pages. Cloudflare Pages and Netlify honor `_redirects` and
-   `_headers`; other hosts serve the files but ignore those rules.
+   `_headers`; most other hosts serve the files but ignore those rules.

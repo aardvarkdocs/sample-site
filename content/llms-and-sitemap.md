@@ -362,13 +362,15 @@ when an old URL should forward to a specific section or another URL; `to` accept
 a root-relative URL, an absolute HTTP(S) URL, or a fragment such as `#quickstart`
 resolved against the owning page.
 
-For every alias, Aardvark writes a tiny HTML stub at the old path with a
+For an alias, the build writes a tiny HTML stub at the old path with a
 `rel="canonical"` to the real page, `robots: noindex`, and an instant
 `<meta http-equiv="refresh">` (plus a JS redirect and a visible link). Google
 treats an instant refresh as a permanent move, and the canonical consolidates the
 old URL's ranking onto the new one — so search engines update themselves. Stubs
 work on **every** host and in `vark dev`, and each alias also gets a true
-`301` line in the `_redirects` file below.
+`301` line in the `_redirects` file below. If an old URL names a file other
+than `.html` or `.htm`, such as `/old.php`, use a `redirects:` rule instead: a host may
+not serve that stub as a web page.
 
 An alias has to be a concrete path the build can write a file at. One that isn't —
 an external URL, a `*` wildcard or `:slug` placeholder, a path with a `?` query, `#`
@@ -376,6 +378,10 @@ fragment, or a space — is skipped with a build warning that points you at the 
 `redirects:` below. The same warning covers an alias that collides with a real page or
 asset (the page always wins), one two pages both claim (the first page in discovery
 order keeps it), and a chain of aliases that redirects back to itself.
+
+Two aliases can need the same place on disk, such as `/index.php` and `/index.php/about`, or,
+on macOS and Windows, `/Old/` and `/old/`. Only one of them then gets a stub. The other has just
+its `301` line, so it forwards only on hosts that read `_redirects`, and a build warning names it.
 
 ### Site-wide `redirects:` (config)
 
@@ -387,7 +393,7 @@ redirects:
   - /blog/* /news/:splat 301        # a raw _redirects line, passed through as-is
   - from: /docs/:slug               # or the mapping form
     to:   /guide/:slug
-    status: 301                     # default 301; add `force: true` for Netlify's `!`
+    status: 301                     # default 301; `force: true` adds Netlify's `!` (Netlify only)
 ```
 
 Each list item is one rule on a single line (a multi-line value is truncated at the
@@ -395,10 +401,10 @@ first newline). They're written verbatim to `_redirects` — Aardvark doesn't va
 the host grammar, except that a mapping missing `from`/`to`, or with a `status` that
 isn't an HTTP code (`permanent`, `0`), is skipped with a warning. A static generator
 can't expand a wildcard into files, so — unlike concrete `aliases:` — they produce
-**no stubs** and only take effect where `_redirects` is read: Cloudflare Pages,
+**no stubs** and only take effect where `_redirects` is read, such as Cloudflare,
 Netlify, and [`vark serve`](/self-hosting/), which honors the file's 3xx rules (a
-`200` rewrite or a rule with CDN-only conditions is skipped). On other hosts they're
-inert.
+`200` rewrite or a rule with CDN-only conditions is skipped). On a host that doesn't
+read the file they're inert.
 
 ### Tuning
 
@@ -406,11 +412,11 @@ inert.
 aliases:
   htmlStubs: true       # write the per-alias HTML stubs (default true)
   redirectsFile: true   # also emit a _redirects file (default true)
-  force: false          # append `!` to alias 301s — Netlify force flag (default false)
+  force: false          # append `!` to alias 301s — Netlify only (default false)
 ```
 
 A bare `aliases: false` turns off per-page aliases entirely — no stubs and no alias
 `301` lines — while the config `redirects:` above are still written. `force: true`
-appends Netlify's `!` flag to those alias `301`s; Cloudflare Pages ignores it. Which of
-a stub and its `301` actually wins on a given host is a deployment question — see
+appends Netlify's `!` flag to those alias `301`s. Use it only on Netlify: Cloudflare rejects a
+line that has it. For what a visitor to an old URL gets on each host, see
 [Redirects](/deployment/#redirects).

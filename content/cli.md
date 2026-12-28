@@ -265,7 +265,7 @@ vark author --action keywords --diff main --yes
 
 Serve a built site (and a live MCP server) for production.
 
-The hardened, headless counterpart to `vark dev`: a uvicorn/Starlette server using one worker by default (`--workers N` starts N workers). It serves the already-built `./build` and honors the build's own `_headers` / `_redirects` so content types, redirects, and the `ai-config.json` no-store rule match a CDN host. Unless `--no-mcp`, it exposes a stateless MCP server at `/mcp` that wraps the site's docs as read-only tools (search, fetch, list, full corpus).
+The hardened, headless counterpart to `vark dev`: a uvicorn/Starlette server using one worker by default (`--workers N` starts N workers). It serves the already-built `./build` and honors the build's own `_headers` / `_redirects`, so content types and the `ai-config.json` no-store rule match a CDN host. Unless `--no-mcp`, it exposes a stateless MCP server at `/mcp` that wraps the site's docs as read-only tools (search, fetch, list, full corpus).
 
 It does NOT build, watch, or live-reload — run `vark build` first. Designed to sit behind a CDN, which terminates TLS and absorbs the static volume. Each worker keeps its own per-IP `/mcp` rate limiter, so N workers allow an effective cap of roughly N times `--mcp-rate-limit`, with no shared limit across workers. These in-process limits are a backstop for the CDN's abuse controls. For full-text MCP search on a site without the on-page search box, set `mcp: true` in `aardvark.config.yaml` before building.
 

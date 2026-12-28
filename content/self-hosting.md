@@ -28,14 +28,19 @@ vark serve                      # serve ./build on 0.0.0.0:8080, with /mcp
 vark serve --port 80 --no-mcp   # static only, no MCP endpoint
 ```
 
-It serves the build exactly as a CDN host would — honoring the `_headers` and
+It serves the build as a CDN host would — honoring the `_headers` and
 `_redirects` the build emits (see [Generated files](/llms-and-sitemap/)), so content
-types, the `.md`-as-`text/plain` rule, redirects, and the `ai-config.json` `no-store`
-rule all match. That's the point of serving from the same tool that built the site:
+types, the `.md`-as-`text/plain` rule, and the `ai-config.json` `no-store` rule all
+match. That's the point of serving from the same tool that built the site:
 there's no second web-server config to drift from what the build produced. It also serves
 the extension-less well-known documents — the [OAuth/OIDC discovery](/agent-discovery/) trio
 on every site, and the [Web Bot Auth](/web-bot-auth/) key directory when you've enabled it —
 which a generic static resolver would mistake for HTML pages.
+
+[Redirects](/deployment/#redirects) work much as they do on Cloudflare. The main
+differences: a redirect drops the query string (`?utm_source=…`), a rule forced with
+Netlify's `!` still applies, and a `200` rewrite or a rule with CDN-only conditions is
+skipped.
 
 Other flags: `--host` (default `0.0.0.0`), `--workers N` (uvicorn worker processes, default 1),
 `--mcp-rate-limit N` (per-IP requests per minute on `/mcp`, default 60), `--trusted-proxy CIDR`

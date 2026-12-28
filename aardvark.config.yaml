@@ -157,7 +157,7 @@ dnsAid:
 # aliases:
 #   htmlStubs: true       # write per-alias HTML stub pages (default true)
 #   redirectsFile: true   # also emit a _redirects file (default true)
-#   force: false          # append `!` to alias 301s (Netlify force flag; default false)
+#   force: false          # append `!` to alias 301s (Netlify only; default false)
 # redirects:                          # one rule per list item; each is a single line
 #   - /blog/* /news/:splat 301        # raw _redirects line (wildcards/placeholders ok)
 #   - from: /docs/:slug               # or the mapping form
