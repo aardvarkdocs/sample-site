@@ -272,13 +272,47 @@ doesn't set, and `--aardvark-ui-field`, the outline of a text box.
 Tag filtering for listing islands, shared with the chrome's tag cloud so all of them read and
 write the same `#tag=` address: `collectTags(entries)`, `filterByActiveTags(items, active)`,
 `useTagFilter()`, `useSyncedTagFilter(tagSlugs)`, `tagsFromHash(hash, tagSlugs)`,
-`samePath(a, b)`, `dispatchTaxonomyFilterChange(slugs)`, and the `TagBadge` and `TagCloudBox`
+`samePath(a, b)`, `useTagFilterSubscription(tagSlugs, apply)`, `subscribeToTagFilter(tagSlugs, apply)`,
+`canPublishTagFilter()`, `dispatchTaxonomyFilterChange(slugs, options)`, and the `TagBadge` and `TagCloudBox`
 components, which draw a tag and a box of them in plain elements, with `aardvark-tagcloud-…`
 classes and `data-size` and `data-variant` attributes for the theme's stylesheet. A theme on a
 component library can draw its own over the same functions, as vark does. `TagCloudBox` has no
 text of its own: it shows the `title` and `clearLabel` its
 caller passes, so each island keeps its own labels, and without them it has no heading or Clear
 button.
+
+In aardvark versions after 0.5.0, a React listing with its own controls can call
+`useTagFilterSubscription(tagSlugs, apply)`. The hook keeps the subscription when
+the map changes and resolves the selected slugs against the new map. Outside React,
+call `subscribeToTagFilter(tagSlugs, apply)` and call the returned cleanup function
+when the listing goes away. Both need a slug map to subscribe.
+The callback receives the tag names your listing recognizes, first on mount
+and then when the selection changes. Following a heading link keeps the filter active.
+Other listings that mount while yours is active share that selection. Clearing the filter
+sends an empty list even when the heading stays in the address bar.
+
+In those versions, call `canPublishTagFilter()` before writing a selection in React or plain
+JavaScript. Stop if it returns `false` to avoid adding a history entry during a listener loop.
+Otherwise update the `#tag=` fragment with `pushState` or `replaceState` before
+calling `dispatchTaxonomyFilterChange(slugs, { notifyHashChange: true })`. The optional
+second argument also notifies components that listen only for `hashchange`. To clear the
+selection, remove a tag fragment, preserve any unrelated heading and pass `[]` for `slugs`.
+If the call returns `false`, a listener replaced the selection during delivery. Skip any
+local update that would restore the selection you just sent.
+
+For a React listing that also offers local tags without slugs, the hook returns a
+publisher. After the same check and address update, call `publish(slugs, localTags)`
+in place of the dispatcher. Pass the complete list of selected tag names as `localTags`.
+Only this listing keeps the local choices. The publisher sends `hashchange` by default.
+Pass `false` as its third argument to omit that notification for an unchanged address.
+
+On aardvark 0.5.0, leave `canPublishTagFilter`, `useTagFilterSubscription` and `subscribeToTagFilter` out of
+your imports. Read
+`tagsFromHash(window.location.hash, tagSlugs)` on mount and on `hashchange` and `popstate`.
+Ignore unrelated heading links and remove the listeners on unmount. After writing the
+address, call `dispatchTaxonomyFilterChange(slugs)`, then
+`window.dispatchEvent(new Event('hashchange'))` yourself. The `notifyHashChange` option
+has no effect in 0.5.0, and the dispatcher returns `undefined`.
 
 `linkTags(tags)` reads the tags aardvark passes its tag cloud, `[{ tag, count, href }]`, into
 `{ names, hrefs, counts }`: `names` lists each tag once, in order, the first entry for a tag

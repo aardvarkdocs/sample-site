@@ -16,13 +16,7 @@ import {
   TextInput,
   Title,
 } from '@mantine/core';
-import {
-  dispatchTaxonomyFilterChange,
-  filterByActiveTags,
-  samePath,
-  tagsFromHash,
-  useTagFilter,
-} from '@aardvark/islands/tag-cloud';
+import * as tagCloud from '@aardvark/islands/tag-cloud';
 import { TagBadge } from './_tagCloud';
 import { classifyIcon, LazyTablerIcon } from '@aardvark/islands/tabler-icons';
 import { sanitizeHref } from '@aardvark/islands/safe-href';
@@ -37,6 +31,54 @@ import { KnowledgeBase as LABELS } from './_ui_strings.json';
 // those rules bundle even on a site that never renders a {% card %}.
 import './Card.css';
 import './KnowledgeBase.css';
+
+// The public theme also runs on aardvark 0.5.0. Its tag cloud only reads
+// hashes and its dispatcher leaves the hashchange notification to the caller.
+const {
+  canPublishTagFilter,
+  dispatchTaxonomyFilterChange,
+  filterByActiveTags,
+  samePath,
+  useTagFilterSubscription,
+  tagsFromHash,
+  useTagFilter,
+} = tagCloud;
+
+// On 0.5.0 retain the hash-driven category links and Back/Forward behavior.
+function useReleasedCategories(tagSlugs, apply) {
+  const callback = useRef(apply);
+  const notifications = useMemo(() => new WeakSet(), []);
+  useEffect(() => { callback.current = apply; });
+  useEffect(() => {
+    if (!tagSlugs) return undefined;
+    const onHash = (event) => {
+      const { hash } = window.location;
+      if (!hash && notifications.has(event)) return;
+      if (!hash || hash.startsWith('#tag=')) callback.current(tagsFromHash(hash, tagSlugs));
+    };
+    onHash();
+    window.addEventListener('hashchange', onHash);
+    window.addEventListener('popstate', onHash);
+    return () => {
+      window.removeEventListener('hashchange', onHash);
+      window.removeEventListener('popstate', onHash);
+    };
+  }, [tagSlugs, notifications]);
+  return (slugs, next, notifyHashChange = true) => {
+    // Apply first so a synchronous second click sees the selected category.
+    apply(next);
+    dispatchTaxonomyFilterChange(slugs);
+    if (notifyHashChange) {
+      const event = new Event('hashchange');
+      // Siblings still need the clear, but it must not erase a later local
+      // choice on this listing when both choices have a hashless address.
+      notifications.add(event);
+      window.dispatchEvent(event);
+    }
+  };
+}
+
+const useCategories = useTagFilterSubscription || useReleasedCategories;
 
 // The knowledge-base landing island: an optional hero banner plus three stacked
 // sections sharing one selected-tag state. The selection FILTERS the article list
@@ -68,7 +110,7 @@ import './KnowledgeBase.css';
 //                shows when nothing matches.
 //
 // Hash protocol (shared with ArticleList/Changelog): `#tag=<slug>[,<slug>…]`, parsed via
-// tagsFromHash + the tagSlugs ({ slug: tag }) map in a mount effect — never during render.
+// the tagSlugs ({ slug: tag }) map in a mount effect — never during render.
 // Tag selections push `#tag=<slug>` (pushState, so back un-filters); clearing strips the
 // hash via replaceState. hashchange AND popstate both re-apply, so history traversal
 // restores the filter — including back to the unfiltered (hashless) state. An unrelated
@@ -119,12 +161,6 @@ const KnowledgeBase = forwardRef(function KnowledgeBase(
   // render closure — two rapid clicks on the active category before a re-render
   // would otherwise re-select instead of clearing.
   const activeRef = useRef([]);
-  // One-shot guard: when selectTag switches to an orphan (unslugged) tag it strips a
-  // stale `#tag=` hash and fires a synthetic hashchange for hash-driven subscribers —
-  // but our OWN apply() listener must not then re-derive active=[] from the now-empty
-  // hash and revert the click. Set right before that dispatch, consumed by the next
-  // apply() (dispatchEvent is synchronous, so nothing can interleave).
-  const skipNextHashApply = useRef(false);
   // The ONE place the filter changes — every trigger (category card, tag badge,
   // sidebar/rail link, inline link, deep link, history) routes through here. When the
   // filter becomes non-empty, arm the scroll: showing the filtered list is the single
@@ -134,7 +170,7 @@ const KnowledgeBase = forwardRef(function KnowledgeBase(
     const cur = activeRef.current;
     const changed = next.length !== cur.length || next.some((t, i) => t !== cur[i]);
     activeRef.current = next;
-    if (changed && next.length > 0) scrollAfterFilter.current = true;
+    if (changed) scrollAfterFilter.current = next.length > 0;
     setActive(next);
   };
   // The hero banner's ask field (uncontrolled — the value only matters on submit).
@@ -169,22 +205,24 @@ const KnowledgeBase = forwardRef(function KnowledgeBase(
     return map;
   }, [tagSlugs]);
 
+  // Without a slug map this listing neither reads nor writes the page filter.
+  const localOnly = !tagSlugs || typeof window === 'undefined';
+
   // Clear the filter outright: the articles heading's "Show all" affordance, and the
   // clear half of selectTag's set-or-clear (replaceState strips the hash).
   const clearFilter = () => {
-    applyActive([]);
-    if (typeof window === 'undefined') return;
+    if (localOnly) {
+      applyActive([]);
+      return;
+    }
+    if (canPublishTagFilter && !canPublishTagFilter()) return;
     // Strip ONLY a `#tag=` filter hash — an unrelated in-page anchor the reader
     // navigated to (the hash listener keeps the filter active across such anchors) is
     // preserved, so "Show all" doesn't erase their heading deep link.
     const hash = window.location.hash;
     const keep = hash && !hash.startsWith('#tag=') ? hash : '';
     window.history.replaceState(null, '', window.location.pathname + window.location.search + keep);
-    // The dedicated event carries the authoritative empty selection even when Clear
-    // preserved an unrelated heading hash. Keep the synthetic hashchange as well to
-    // preserve existing cross-island sync for authoritative `#tag=` / empty hashes.
-    dispatchTaxonomyFilterChange([]);
-    window.dispatchEvent(new Event('hashchange'));
+    publishTags([], []);
   };
 
   // Set-or-clear single-tag selection, shared by the category cards and the featured/article
@@ -196,43 +234,25 @@ const KnowledgeBase = forwardRef(function KnowledgeBase(
       clearFilter();
       return;
     }
-    applyActive([tag]);
-    if (typeof window === 'undefined') return;
+    if (localOnly) {
+      applyActive([tag]);
+      return;
+    }
+    if (canPublishTagFilter && !canPublishTagFilter()) return;
     const slug = slugForTag[tag];
-    // Only touch the hash — and only then fire the synthetic hashchange — when the tag has
-    // a slug. If it doesn't (a tagFilter-scoped KB, or a featured/articles tag absent from
-    // the site-wide tagSlugs map), firing hashchange without changing the hash would make
-    // the mount effect re-derive `active` from the UNCHANGED hash and revert the
-    // applyActive([tag]) above — the click would appear to do nothing. The in-memory filter
-    // still applies; it just isn't reflected in a (missing) `#tag=` deep link.
     if (slug) {
-      window.history.pushState(null, '', `#tag=${slug}`);
-      dispatchTaxonomyFilterChange([slug]);
-      window.dispatchEvent(new Event('hashchange')); // see clearFilter
+      // location.hash exposes the percent-encoded form of non-ASCII slugs.
+      const hash = `#tag=${encodeURIComponent(slug)}`;
+      if (window.location.hash !== hash) window.history.pushState(null, '', hash);
+      publishTags([slug], [tag]);
     } else {
-      // The orphan tag has no slug, so it can't be written to the hash — but a STALE
-      // `#tag=` from a PRIOR slugged selection would now misrepresent the active filter:
-      // reload / copy-share / Back-Forward would restore the OLD tag, and nav.js could
-      // keep highlighting it. Strip that `#tag=` hash (the whole hash IS the tag filter
-      // here, so there's no in-page anchor to preserve, unlike clearFilter) WITHOUT
-      // touching `active` — the orphan filter stays applied in memory. The dedicated
-      // event drops nav.js's stale highlight; the guarded synthetic hashchange notifies
-      // hash-driven subscribers without letting our own apply() revert the orphan click.
-      if (window.location.hash.startsWith('#tag=')) {
-        skipNextHashApply.current = true;
-        window.history.replaceState(
-          null,
-          '',
-          window.location.pathname + window.location.search,
-        );
-        dispatchTaxonomyFilterChange([]);
-        window.dispatchEvent(new Event('hashchange'));
-      } else {
-        // An orphan cannot correspond to a sidebar tag link. Clear any prior highlight
-        // explicitly even when the current URL is an unrelated heading hash (which the
-        // hash-derived nav synchronizer intentionally treats as non-authoritative).
-        dispatchTaxonomyFilterChange([]);
+      // A tag without a slug is local to this listing. Clear the shared
+      // selection while retaining the category on this listing.
+      const hadFilter = window.location.hash.startsWith('#tag=');
+      if (hadFilter) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
       }
+      publishTags([], [tag], hadFilter);
     }
   };
 
@@ -275,6 +295,8 @@ const KnowledgeBase = forwardRef(function KnowledgeBase(
     scrollToArticles();
   }, [active]);
 
+  // The page may select several tags. A category card represents a single choice.
+  const publishTags = useCategories(tagSlugs, (tags) => applyActive(tags.slice(0, 1)));
   useEffect(() => {
     if (!tagSlugs) return undefined;
     // ONE uniform rule, no per-trigger special cases: applying a `#tag=` filter shows
@@ -293,37 +315,9 @@ const KnowledgeBase = forwardRef(function KnowledgeBase(
       if (!a || !samePath(a.pathname, window.location.pathname)) return;
       if (a.hash === window.location.hash) scrollToArticles();
     };
-    const apply = () => {
-      if (skipNextHashApply.current) {
-        // One-shot: selectTag just stripped a stale `#tag=` hash for an orphan tag and
-        // notified hash-driven subscribers. Re-deriving `active` from the now-empty hash
-        // would revert that click, so consume the guard and leave state untouched.
-        skipNextHashApply.current = false;
-        return;
-      }
-      const hash = window.location.hash;
-      if (hash && !hash.startsWith('#tag=')) return;
-      // tagsFromHash only resolves slugs present in the taxonomy's slug map, so a
-      // phantom slug can't activate anything. A REAL tag absent from this payload
-      // (a tagFilter=-scoped KB) still activates and shows the honest empty state —
-      // the same contract as Changelog/ArticleList — instead of a leftnav/rail link
-      // silently doing nothing. CLAMP to the first tag: the KB category filter is
-      // single-select (selectTag only ever sets [tag], and category cards read
-      // aria-pressed as "this category IS the active tag"), but tagsFromHash returns
-      // several for a `#tag=a,b` hash (crafted, or reached via history / an external
-      // link) — a multi-tag any-of state isn't a shape this component represents.
-      applyActive(tagsFromHash(hash, tagSlugs).slice(0, 1));
-    };
-    apply();
-    window.addEventListener('hashchange', apply);
-    window.addEventListener('popstate', apply);
     document.addEventListener('click', onClick, true);
-    return () => {
-      window.removeEventListener('hashchange', apply);
-      window.removeEventListener('popstate', apply);
-      document.removeEventListener('click', onClick, true);
-    };
-  }, [tagSlugs, setActive]);
+    return () => document.removeEventListener('click', onClick, true);
+  }, [tagSlugs]);
 
   const shown = useMemo(() => filterByActiveTags(articles, active), [articles, active]);
 

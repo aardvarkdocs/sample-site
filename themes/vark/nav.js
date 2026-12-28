@@ -120,6 +120,7 @@
         return strip(a) === strip(b);
       };
       var applyTagHighlight = function (selected) {
+        var unique = new Set(selected.filter(Boolean));
         tagLinks.forEach(function (a) {
           var href = a.getAttribute('href') || '';
           var slug = decodeSlug(href.slice(href.indexOf('#tag=') + 5));
@@ -128,7 +129,7 @@
           // same-slug tag from the other listing. `a.pathname` resolves a bare
           // `#tag=` href to the current page, so listing-page links still match.
           var samePage = samePath(a.pathname, window.location.pathname);
-          var on = samePage && selected.indexOf(slug) !== -1;
+          var on = samePage && unique.has(slug);
           var li = a.closest('li');
           if (li) li.classList.toggle('aardvark-active', on);
           // aria-current names THE current item — at most one per set — so it only
@@ -136,7 +137,7 @@
           // through the islands' badges) keeps the visual highlight on every
           // selected entry but drops the attribute rather than claiming several
           // "current" locations.
-          if (on && selected.length === 1) a.setAttribute('aria-current', 'true');
+          if (on && unique.size === 1) a.setAttribute('aria-current', 'true');
           else a.removeAttribute('aria-current');
         });
       };
