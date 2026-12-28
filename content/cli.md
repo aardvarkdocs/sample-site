@@ -1,5 +1,5 @@
 ---
-description: Every vark command — new, build, dev, link-check, convert,
+description: Every vark command — new, build, dev, eject, link-check, convert,
   ai-enrich, author, serve, update, version, and web-bot-auth-keygen — and the options
   each takes, generated from vark --help.
 aliases:
@@ -37,7 +37,7 @@ cd my-docs && vark dev  # preview at http://localhost:8000, live-reload
 vark build              # build the static site into ./build
 ```
 
-The islands toolchain (react, @mantine/*, esbuild) ships inside aardvark: a project with no node_modules gets it staged automatically on the first build — no npm install, nothing downloaded (Node itself is the one prerequisite). npm runs only when your package.json needs packages aardvark doesn't ship (opt out with AARDVARK_NO_AUTO_NPM); a node_modules you install yourself always wins.
+The islands toolchain (react, esbuild and the default theme's packages) ships inside aardvark: a project with no node_modules gets it staged automatically on the first build — no npm install, nothing downloaded (Node itself is the one prerequisite). npm runs only when your package.json needs packages aardvark doesn't ship (opt out with AARDVARK_NO_AUTO_NPM); a node_modules you install yourself always wins.
 
 ## Commands
 
@@ -46,6 +46,7 @@ The islands toolchain (react, @mantine/*, esbuild) ships inside aardvark: a proj
 | `vark new` | Scaffold a new site in PATH. |
 | `vark build` | Build the site to the output directory. |
 | `vark dev` | Serve the site locally and rebuild on change. |
+| `vark eject` | Copy a built-in piece, like the search box, to edit. |
 | `vark link-check` | Check internal links, anchors, and images across the site (a build smoke test). |
 | `vark convert` | Import a docs site built for another platform into an aardvark site. |
 | `vark ai-enrich` | Fill missing source frontmatter and optionally generate skills. |
@@ -59,7 +60,7 @@ The islands toolchain (react, @mantine/*, esbuild) ships inside aardvark: a proj
 
 Scaffold a new site in PATH.
 
-Creates PATH and fills it with starter content, a sample data file, the editable default theme under `themes/vark/`, an example snippet, and a `package.json` for the Mantine islands toolchain. Next: `cd` into PATH and run `vark dev` — the first build stages the islands toolchain shipped with aardvark (no npm install, nothing downloaded; npm only runs for packages aardvark doesn't ship, and a `node_modules` you install yourself always wins). Node is the one prerequisite; without it the site builds without the islands bundle.
+Creates PATH and fills it with starter content, a sample data file, the editable default theme under `themes/vark/`, an example snippet, and a `package.json` for the islands toolchain. Next: `cd` into PATH and run `vark dev` — the first build stages the islands toolchain shipped with aardvark (no npm install, nothing downloaded; npm only runs for packages aardvark doesn't ship, and a `node_modules` you install yourself always wins). Node is the one prerequisite; without it the site builds without the islands bundle.
 
 Examples:
 
@@ -131,6 +132,25 @@ vark dev               # serve ./ at http://localhost:8000, live-reload
 vark dev --port 3000   # serve on a different port
 vark dev --no-open     # don't open a browser when the server starts
 vark dev --log-file dev.log   # also append the log to a file you can paste from
+```
+
+## `vark eject [PIECE]...`
+
+Copy a built-in piece, like the search box, to edit.
+
+The site chrome is what aardvark draws around your pages. Run `vark eject` alone for the names of its pieces. Each PIECE is copied as your site draws it now, its React component and its stylesheet if it has one, to `themes/<your theme>/islands/`. If your theme can't draw that version, you get aardvark's plain one, and the command says so. From then on the site draws your copy. An upgrade of aardvark leaves the copy's markup and styles alone, but what the piece does and the parts it shares with others stay aardvark's. Delete the copy to get the packaged piece back.
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `--all` | off | Copy every piece your site has no version of yet. |
+| `--root DIRECTORY` | `.` | Project directory (defaults to the current directory). |
+
+Examples:
+
+```bash
+vark eject Search               # your own search box, to edit
+vark eject Survey PageFeedback  # several at once
+vark eject --all                # every piece your site has no version of yet
 ```
 
 ## `vark link-check`

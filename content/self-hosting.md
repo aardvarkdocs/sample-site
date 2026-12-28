@@ -179,12 +179,14 @@ defaults (gzipped index, default ranking, no synonyms, typo tolerance on), so th
 but a custom ranking wouldn't reach them. A default-search site gets no such script.
 Use `mcp.webmcp: false` to drop the browser client entirely.
 
-A theme that names its own `colorSchemeAttribute` gets two inline scripts in the `<head>`. One,
-which vark's layout puts ahead of `color-scheme.js`, names the attribute; blocked, vark's
+A theme that names its own `colorSchemeAttribute` gets an inline script in the `<head>` that names
+the attribute, which vark's layout puts ahead of `color-scheme.js`; blocked, vark's
 `color-scheme.js` sets only Mantine's `data-mantine-color-scheme`. A page that loads the islands
-bundle, while any island renders through aardvark's Mantine runtime, as the site chrome does, also
-gets one that keeps Mantine's attribute in step with the theme's; blocked, what Mantine renders
-falls out of step with the theme's scheme. Stamp your nonce onto both or allow their hashes.
+bundle, while any island renders through aardvark's Mantine runtime, as vark's do, gets a second,
+which keeps Mantine's attribute in step with the theme's; blocked, what Mantine renders falls out
+of step with the theme's scheme. Under a theme with no `color-scheme.js`, the installed
+assistant's `/_assistant/` page has one that applies the reader's saved light or dark choice, or the
+system's. Stamp your nonce onto each or allow its hash.
 
 Raw event attributes passed through component `attr`, such as
 `attr={'onchange': '...'}`, are compiled into event listeners during island hydration.

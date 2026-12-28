@@ -20,10 +20,10 @@ import {
   dispatchTaxonomyFilterChange,
   filterByActiveTags,
   samePath,
-  TagBadge,
   tagsFromHash,
   useTagFilter,
 } from '@aardvark/islands/tag-cloud';
+import { TagBadge } from './_tagCloud';
 import { classifyIcon, LazyTablerIcon } from '@aardvark/islands/tabler-icons';
 import { sanitizeHref } from '@aardvark/islands/safe-href';
 // The English default of each label prop (the banner's, the headings, the empty and count text),

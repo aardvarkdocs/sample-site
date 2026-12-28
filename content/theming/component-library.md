@@ -30,15 +30,23 @@ your `themes/<name>/` on top of it. Part of a theme merges across the layers, an
   `components/` (a `README.md`, `CONTRIBUTING.md` or `CHANGELOG.md` excepted).
 - The **top-level templates and assets** (`default.html`, `theme.scss`, the scripts) are not
   merged: they come from the top theme folder alone, with `templates/` on top (see
-  [Theme & customization](/theming/#where-the-theme-lives)). A file missing from that folder is
-  not filled in from the packaged theme.
+  [Theme & customization](/theming/#where-the-theme-lives)). A `themes/vark/` without a
+  `default.html`, such as one that holds only `islands/`, gets each file it lacks from the packaged
+  `vark`. So does a folder of another name if `templates/` has no `default.html` either, and the build
+  warns of that. Otherwise a file that is missing is not filled in, except the three aardvark's own markup
+  loads: `pwa.js`, for the reader assistant's **Install app** button, and the two "Powered by" logos,
+  `powered-by-light.svg` and `powered-by-dark.svg`. A page with a Mermaid or Markdeep diagram also
+  loads `mermaid-init.js` or `markdeep-init.js`, which a theme with diagrams copies from `vark`: the
+  first with `mermaid.min.js`, the second with `markdeep.min.js` and, from `theme.scss`, the
+  `.aardvark-markdeep-diagram` rules and the `--aardvark-markdeep-…` colors they use.
 
 `vark new` sets up exactly this: it copies the top-level files, not the theme's `theme.yaml`.
 A folder whose `theme.yaml` declares `themeApi` is a **complete** theme instead: it replaces the
 packaged theme of the same name rather than layering over it (it still builds on the theme it
 extends, below). Use that for a theme you maintain in full: a complete `vark` builds on no
 other theme unless its `theme.yaml` says `extends:`, so none of the packaged built-in components
-lie beneath it; it defines the ones its pages use in its own `components/`. Its components
+lie beneath it; it defines the ones its pages use in its own `components/`, and a piece of the
+[site chrome](#replacing-the-site-chrome) its `islands/` don't hold is aardvark's own. Its components
 follow the rules aardvark's own do: each needs a
 [Python body](/authoring/custom-components/#python-bodies), and an unknown front-matter key
 stops the build. An island under a name the packaged theme defines, or one with an
@@ -62,6 +70,9 @@ nothing:
 extends: vark        # the packaged vark plus your themes/vark/; null for none
 ```
 
+A `themes/vark/` without `themeApi` is a layer of the packaged `vark`, so `extends: null` there doesn't
+take vark away. Give the theme a name of its own.
+
 `extends` names a theme in your `themes/` folder or a packaged one, with both of its layers.
 Without it, a theme builds on the packaged `vark` alone, so a `themes/vark/` folder left in the
 project doesn't change a site whose theme is another. A value that isn't a plain theme name, a
@@ -79,10 +90,11 @@ chain already reached `vark`, so a typo there doesn't break the build either.
 | `runtime` | The islands runtime the theme's islands render through: `module`, and optionally `css` and `noDomRef`. The packaged `vark` names `@aardvark/islands/mantine-runtime`. See [A theme's runtime](#a-themes-runtime). |
 | `baseLibrary` | The React component library the theme's islands are built on: `key`, `package`, `vocabulary` and optionally `meta` (its components' [metadata](#island-metadata)), or `null` for none. The packaged `vark`'s is Mantine. |
 | `nativeMap` | The island that gets the map runtime aardvark ships for `{% raw %}{% map %}{% endraw %}`, or `null`: one of the theme's own islands, by name. The packaged `vark`'s is `Map`. |
-| `colorSchemeAttribute` | The attribute on `<html>` that holds the reader's color scheme, `light` or `dark`: a `data-` name of lowercase letters, digits and hyphens (`data-theme`). The theme's script sets it and its stylesheet styles dark mode from it; vark's `color-scheme.js` sets it beside Mantine's `data-mantine-color-scheme` once the layout's [`base_script`](/theming/#what-the-layout-receives) names it, so a layer over vark can name one and keep vark's script. aardvark reads the theme's dark colors from the stylesheet's `:root` rules keyed on it and on Mantine's (where a copy of vark's `theme.scss` keys them), the later taking a color both set, as on the page, keys the dark styles it adds itself (code highlighting, a dark background image) on it too, and hands it to the theme's runtime as `ctx.colorScheme.attribute`. When any of the site's islands render through `@aardvark/islands/mantine-runtime`, as the site chrome the theme doesn't replace does, aardvark keeps Mantine's attribute in step with it from before first paint, so the theme's script sets only its own. A theme that names none, the packaged `vark` among them, uses Mantine's. |
+| `colorSchemeAttribute` | The attribute on `<html>` that holds the reader's color scheme, `light` or `dark`: a `data-` name of lowercase letters, digits and hyphens (`data-theme`). The theme's script sets it and its stylesheet styles dark mode from it. aardvark sets it too: to the scheme a reader picks with the reader assistant's light/dark button and, where the theme has no script, to the system's on the [installed app's page](/ai-assistant/#install-it-as-an-app). So dark colors need a rule keyed on it, even beside one in `@media (prefers-color-scheme: dark)`. vark's `color-scheme.js` sets it beside Mantine's `data-mantine-color-scheme` once the layout's [`base_script`](/theming/#what-the-layout-receives) names it, so a layer over vark can name one and keep vark's script. aardvark reads the theme's colors from the stylesheet's `:root` rules, merged as on the page: the plain ones, those keyed on it, those keyed on Mantine's where the page sets that too, and those inside `@media (prefers-color-scheme: …)`. It keys the dark styles it adds itself (code highlighting, a dark background image) on the attribute too, and hands it to the theme's runtime as `ctx.colorScheme.attribute`. When any of the site's islands render through `@aardvark/islands/mantine-runtime`, as vark's do, aardvark keeps Mantine's attribute in step with it from before first paint, so the theme's script sets only its own. A theme that names none, the packaged `vark` among them, uses Mantine's. |
 
 `runtime`, `baseLibrary`, `nativeMap` and `colorSchemeAttribute` are each taken whole from the
-highest layer that declares them. In a complete theme an unknown key, a malformed value or a
+highest layer that declares them, but a piece of the [site chrome](#replacing-the-site-chrome) a
+theme ships keeps that theme's `runtime`. In a complete theme an unknown key, a malformed value or a
 file the theme names but doesn't have stops the build; in a folder without `themeApi` it warns
 and is ignored, and the layer below it stands. A `theme.yaml` that can't be read, as a file or
 as YAML, stops the build in any folder, since aardvark can't tell whether it declares `themeApi`.
@@ -115,7 +127,8 @@ placeholders.
 Your islands compile with the `tsconfig.json` (or `jsconfig.json`) in your site's root folder or,
 without one, the nearest above it. One inside `themes/` isn't read. That file affects an island as it
 does a [custom snippet](/authoring/custom-snippets/#write-one): with `"jsx": "react"`, for example,
-each needs `import React from 'react'`, a copy of one of vark's included.
+each needs `import React from 'react'`, a copy of one of vark's included. A copy that
+[`vark eject`](/cli/#vark-eject-piece) makes once the file is there works as it is.
 
 The listing islands (`KnowledgeBase`, `ArticleList` and `Changelog`) take the English defaults of
 their headings, buttons and messages from `islands/_ui_strings.json`, and the build localizes
@@ -123,9 +136,10 @@ and translates those labels from the same file. A copy of it in your `islands/` 
 packaged one whole, so keep every label it has: the build stops before it starts, naming the
 file and each label yours leaves out.
 
-The site chrome is aardvark's own: the search box, the reader assistant, the header buttons
+The site chrome is the search box, the reader assistant, the header buttons
 and the other pieces [Replacing the site chrome](#replacing-the-site-chrome) lists, each an
-island. A theme island of the same name replaces that piece, and the pieces a theme leaves alone
+island. aardvark has its own version of every piece, in plain HTML elements. A theme island of the
+same name replaces it, as the nine in vark's `islands/` do, and the pieces a theme leaves alone
 stay aardvark's.
 
 ### Modules aardvark provides to islands
@@ -185,8 +199,8 @@ inline SVG, with no icon package installed and nothing fetched, in the markup
 set, and `children` after the icon. Any other prop, such as `aria-hidden`, goes onto the `<svg>`,
 and so does a `ref`. It has the icons the site chrome draws: `check`, `copy`, `download`, `file`,
 `file-type-pdf`, `help-circle`, `maximize`, `minimize`, `moon`, `paperclip`, `photo`, `refresh`,
-`search`, `send`, `sparkles`, `sun`, `thumb-down`, `thumb-up`, `x`, `zoom-in` and `zoom-out`. Any
-other name draws nothing, with a console warning; `LazyTablerIcon` above fetches any Tabler icon.
+`search`, `send`, `sparkles`, `star`, `sun`, `thumb-down`, `thumb-up`, `x`, `zoom-in` and `zoom-out`.
+Any other name draws nothing, with a console warning; `LazyTablerIcon` above fetches any Tabler icon.
 
 #### `@aardvark/islands/code-actions`
 
@@ -206,13 +220,63 @@ build's own highlighting uses, so the theme's syntax colors apply: `tokenizeCode
 knows), with `extForLang(lang)`, `codeDownloadFilename({ title, lang, index, uid })` and
 `codeDownloadFilenames(specs)` for the file a Download button saves.
 
+#### `@aardvark/islands/ui`
+
+The parts aardvark's own pieces of the [site chrome](#replacing-the-site-chrome) share, for a copy of
+one that you edit. They are plain HTML elements in the theme's colors:
+
+- `Button`, a `<button>` that keeps the focus while it is `disabled`. The class `aardvark-ui-button`
+  gives it its look. `IconButton` is one whose child is an icon and whose `label` is its name and its
+  tooltip.
+- `Dialog({ opened, onClose, className, children })`, a modal `<dialog>` that <kbd>Esc</kbd> and a press
+  outside it close. A control in it, or an `onKeyDown` you pass, keeps an <kbd>Esc</kbd> of its own with
+  `preventDefault()`. Its children include a button that closes it, for a reader who can do neither.
+  The focus goes to the first control in it, or to the one that has the attribute `data-autofocus`.
+  The page behind it doesn't scroll. `opensDialog(onClick)` is the click handler of the button that opens
+  one, which gets the focus back when it closes.
+- `Hint({ id, label, className, children })`, a "?" button named `label`, whose bubble holds `children`
+  and has that `id`.
+- `StarRating({ name, count, value, onChange, arrowsRate, readOnly, className })`, a group of radio
+  buttons drawn as stars. No two groups on a page may have the same `name`. With `arrowsRate` the arrow
+  keys rate, where they otherwise only move, and `onChange` also gets 0, for no star.
+- `AutoTextarea`, a `<textarea>` that grows with the text in its `value`, up to the `max-height` its
+  class sets.
+- `Shortcut({ letter, className })`, the keycaps of a <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> shortcut.
+- `Announced({ children })`, the text of a live region, such as a `role="status"`, that is added to the
+  page together with it. A screen reader reads out only what changes in a region, so the text follows a
+  moment later. It has its room from the start, so that nothing moves.
+- `tabStops(element)`, what <kbd>Tab</kbd> stops at inside an element, in order, and `useUniqueId(base)`,
+  an `id` that starts with `base` and is unique on the page once the island runs in the browser.
+
+`Button`, `IconButton`, `Dialog`, `StarRating` and `AutoTextarea` pass any other prop on to their
+element. A dialog and a star rating need an `aria-label` that way.
+
+The module brings a stylesheet. A piece that uses none of these parts imports it in its `.jsx`:
+`import '@aardvark/islands/ui.css';`. (An `@import` in your own stylesheet would put it behind the
+other pieces' styles, and change them.) It applies inside an element with the `data-aardvark-ui`
+attribute, so a piece sets that on an element around its parts. A `Dialog` has it already. It draws:
+
+- the parts, whose classes are `aardvark-ui-dialog`, `aardvark-ui-hint`, `aardvark-ui-stars`,
+  `aardvark-ui-star` and `aardvark-ui-textarea`;
+- the classes `aardvark-ui-button`, `aardvark-ui-icon-button`, `aardvark-ui-input`, `aardvark-ui-choice`
+  (a checkbox or radio button with its text), `aardvark-ui-note` (quiet text) and
+  `aardvark-visually-hidden` (text for screen readers only).
+
+To restyle a part in every piece, write a rule for its class in your theme's stylesheet: it wins over this
+one. The colors in these styles are `--aardvark-ui-fg`, `-bg`, `-muted`, `-surface`, `-hover`, `-border`,
+`-link`, `-accent` and `-accent-solid`, which are your theme's `--aardvark-…` ones, or a fallback for one it
+doesn't set, and `--aardvark-ui-field`, the outline of a text box.
+
 #### `@aardvark/islands/tag-cloud`
 
 Tag filtering for listing islands, shared with the chrome's tag cloud so all of them read and
 write the same `#tag=` address: `collectTags(entries)`, `filterByActiveTags(items, active)`,
 `useTagFilter()`, `useSyncedTagFilter(tagSlugs)`, `tagsFromHash(hash, tagSlugs)`,
 `samePath(a, b)`, `dispatchTaxonomyFilterChange(slugs)`, and the `TagBadge` and `TagCloudBox`
-components. `TagCloudBox` has no text of its own: it shows the `title` and `clearLabel` its
+components, which draw a tag and a box of them in plain elements, with `aardvark-tagcloud-…`
+classes and `data-size` and `data-variant` attributes for the theme's stylesheet. A theme on a
+component library can draw its own over the same functions, as vark does. `TagCloudBox` has no
+text of its own: it shows the `title` and `clearLabel` its
 caller passes, so each island keeps its own labels, and without them it has no heading or Clear
 button.
 
@@ -224,8 +288,8 @@ through `sanitizeHref`, and to its `count`, when it has one.
 sets on a tag a reader toggles in a filter, to spread onto any element: `role="button"`,
 `tabIndex`, an `aria-label` of the tag and its `count` when it has a count (none otherwise, so
 the element's own text names it), `aria-pressed` from `active`, and `onClick` and `onKeyDown`,
-which call `onToggle(tag)` on a click and on <kbd>Enter</kbd> or <kbd>Space</kbd>. `onToggle` is
-required.
+which call `onToggle(tag)` on a click and on <kbd>Enter</kbd> or <kbd>Space</kbd>, once however long
+the key is held. `onToggle` is required.
 
 #### `@aardvark/islands/not-found`
 
@@ -258,7 +322,9 @@ once `locked`. `getCommentProps()` returns the comment box's `placeholder`, `val
 and `maxLength`, its `onChange` taking the textarea's change event. `getSubmitProps()` returns
 the submit button's `onClick` and `disabled`, true until the reader has rated, and while the
 comment is blank. A submit before a rating sends nothing. aardvark's own island shows its thanks
-and the comment box while `rated` and not `sent`, then its closing thanks. The hook sends
+and the comment box while `rated` and not `sent`, then its closing thanks.
+`getThanksProps()` returns the `ref` and `tabIndex` of the element with those, which takes the
+focus from the submit button. The hook sends
 `page_rating` once the reader settles on a rating (or submits a comment before it settles) and
 `page_rating_comment` with the comment, each once per page; with the reader assistant on, it
 sends both to your
@@ -279,11 +345,20 @@ choice to draw after them when the question sets `noneOfTheAbove`; `answer` and 
 keeps "None of the above" exclusive and cuts a text answer at its `max`; `text`, a text question's
 `max`, `over` (true once the answer reaches `max`) and `notice`; and `labels`, the `submit` and
 `thanks` strings. `noneValue` and both labels are in English when the props leave them out.
+`getQuestionProps()` returns the `ref` and `tabIndex` of the element that shows the question's text.
+As a submit brings up the next question, that element takes the focus, so <kbd>Tab</kbd> goes on to the
+question's answers rather than from the submit button past them. `getThanksProps()` returns the same two
+for the element that shows the thanks, which takes the focus from the button after the last question.
 `getGroupProps()` returns the props of the current question's input: `value`, `onChange` and
-`aria-label` for a single or multi question's choice group, `value`, `onChange` and `count` for a
+`aria-label` for a single or multi question's choice group, `value`, `onChange`, `count` and
+`aria-label` for a
 rating's stars, and `value`, `onChange`, `placeholder`, `maxLength` and `aria-label` for a text
 question's textarea. Its `onChange` takes the value picked for a choice group or a rating (the
-choice, the list of choices or the number of stars), and the change event for a textarea. On a
+choice, the list of choices or the number of stars), and the change event for a textarea. An island
+that draws the choice group itself puts the group's `aria-label` on an element
+with `role="radiogroup"` for a single question or `role="group"` for a multi question, and
+`getChoiceProps(choice)` on each choice's `<input>`: its `type` (`radio` or `checkbox`), the `name`
+that radios share, `value`, `checked` and `onChange`, which picks or drops that choice. On a
 multi question, `setAnswer` and that `onChange` take a value that is not a list as no choices,
 and on a text question `setAnswer` takes one that is not a string as no answer.
 `getSubmitProps()` returns the submit button's `onClick` and `disabled`, true while a required
@@ -303,10 +378,12 @@ The site's [search box](/search/#using-it), without its markup. `useSearch(props
 props aardvark gives the `Search` island and the ref that island is handed. It loads the site's
 search index when the box first opens, or before, once the page has loaded and the browser is
 idle (not on a data-saving or 2G connection), ranks it as the reader types, as aardvark's own box
-does, and opens the box on <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>K</kbd>, on <kbd>/</kbd> outside a
-text field, and on the `aardvark-search-open` window event, whose `detail.query` fills the field.
+does, and opens the box on <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>K</kbd> and, outside a text field, on
+<kbd>/</kbd>, but on neither while a modal `<dialog>` is in front of the page. The
+`aardvark-search-open` window event, whose `detail.query` fills the field, opens it too.
 It returns `L`, the box's strings (`trigger`, `placeholder`, `noResults`, `loading`, `loadError`,
-`ariaLabel`, `navigate`, `select`, `close`, `askAi`, `facetPlaceholder`,
+`ariaLabel`, `navigate`, `select`, `close`, `closeLabel`, `pagesLabel`, `previousPage`,
+`nextPage`, `askAi`, `facetPlaceholder`,
 `facetSearchPlaceholder`, `facetNothingFound`, `facetLevel`, `exactMatches`, `exactMatchesHelp`
 and `exactMatchesHelpLabel`), each in English when the props leave it out; `opened`, `open()` and
 `close()`, which also clears the query and the path filter; `query` and `setQuery(text)`, which
@@ -331,10 +408,10 @@ and the site has typo tolerance or synonyms on; `checked`; and `setChecked(check
 holds the `count` of pages (25 rows each, unless the props set `pageSize`), the current `page`
 and `setPage(n)`. aardvark's own island draws the ask-AI row, the path filter and Exact matches
 only while `shown`, and the pager only when there is more than one page. The hook ignores these
-calls, which that markup could not make: `ask()` and the ask-AI row's `onMouseEnter` while that
+calls, which that markup could not make: `ask()` and the ask-AI row's `onMouseMove` while that
 row is not shown; `setSelected` while the path filter is not shown, and `setChecked` while Exact
 matches is not; a page that is not a whole number from 1 to `count` (a string such as `'2'`
-included); and `onMouseEnter` or `onClick` on `getOptionProps(i)` for an `i` with no row.
+included); and `onMouseMove` or `onClick` on `getOptionProps(i)` for an `i` with no row.
 `setQuery` takes a value that is not a string, and `setSelected` one that is not a list, as empty.
 
 The getters return the props to spread on each part, in the order aardvark's own island spreads
@@ -346,16 +423,23 @@ on <kbd>↑</kbd> and <kbd>↓</kbd>, opens the highlighted result or asks the a
 `getListboxProps()` on the list of options, its
 `ref` keeping the highlighted option in view; `getAskAiOptionProps()` on the ask-AI row, which
 comes first; and `getOptionProps(i)` on the `i`th of `results`. An option's props are its `id`,
-`role`, `aria-selected` (true for the highlighted option), `onMouseEnter`, which highlights it,
+`role`, `aria-selected` (true for the highlighted option), `onMouseMove`,
+which highlights it when the mouse itself moves over it,
 and `onClick`. The hook sends the `search`, `search_select` and `search_ask_ai` events of
 [Analytics](/search/#analytics); with the reader assistant on, it reports to the
 [Search Analytics dashboard](/search/#search-analytics-dashboard-ai-enabled-sites) too, and with
 Content Reach on, the page a result opens counts a
 [search arrival](/content-reach/#deliberate-actions).
 
+`highlightParts(text, needles)` cuts a row's title or snippet at the words to mark:
+`[{ text, match }]`, in order, `match` true for a part in which the search found one of `needles`:
+in any letter case, with or without accents, and in other forms of its letters, such as full-width
+ones. A letter is marked whole, so a part can be longer than the needle: `f` marks all of the
+ligature `ﬁ`. The parts join back into `text`, so draw each in turn, the matches in a `<mark>`.
+
 #### `@aardvark/islands/assistant-parts`
 
-Two parts of the [reader assistant](/ai-assistant/)'s transcript, drawn in native elements, with
+Five parts of the [reader assistant](/ai-assistant/)'s transcript, drawn in native elements, with
 their styles, except the frame and buttons of fenced code: your theme's stylesheet draws those, as
 it does on a page (`.aardvark-code-decorated`, `.aardvark-code-actions` and `.aardvark-code-btn`).
 `AssistantMessageMarkdown({ content, activeStream })` renders an answer's Markdown:
@@ -368,6 +452,21 @@ an answer whose props haven't changed is not parsed again. Put it inside an elem
 `{ name, kind }`: the name beside an icon for its `kind` (`image`, `pdf` or `text`), or beside
 `thumb`, the URL of an image's preview, then `children`, such as a Remove button.
 
+`ReasoningTrace` and `AnswerSources` take `L`, the hook's strings below, and draw nothing for a message
+that has none of what they show. `ReasoningTrace({ reasoning, waiting, L })` draws a model's thinking: in full while
+`waiting` is true (`.aardvark-ai-reasoning-live`), then in a closed `<details>`
+(`.aardvark-ai-reasoning`). `AnswerSources({ ctx, L })` lists the pages an answer drew on, as links,
+in an open one (`.aardvark-ai-sources`). Any rule of your theme's for these wins over theirs.
+
+`AssistantStatus({ opened, announced, children })` tells a screen reader what the assistant is doing.
+Draw it once, after the messages, whether or not there is something to tell: `opened` is the hook's,
+`announced` the last message's `turn(i).working?.announced`, and `children` what shows the `notice`, or
+`null` without one. The notice has a border (`.aardvark-ai-notice`), and nothing shows otherwise.
+
+`Button` is [`ui`'s](#aardvarkislandsui), without the rest of `ui` and its styles. Where your library's
+buttons can render through another component, as Mantine's do with `component={Button}`, give it to one
+that turns itself off when it is pressed, so that it keeps the focus.
+
 #### `@aardvark/islands/ai-assistant`
 
 The [reader assistant](/ai-assistant/), without its markup. `useAiAssistant(props, ref)` takes the
@@ -376,8 +475,11 @@ of your site that bear on a question, streams the answer from the
 [Aardvark cloud gateway](/ai-gateway/) and keeps the conversation as the reader moves between pages
 in the same browser tab. It opens the panel in each way the table under
 [Replacing the site chrome](#replacing-the-site-chrome) lists for `AiAssistant`, closes it on
-<kbd>Esc</kbd>, gives the question field focus when it opens and hands focus back when it closes,
+<kbd>Esc</kbd>, gives the question field focus when it opens, or the panel itself while that field is
+off, and hands focus back when it closes,
 and puts the class `aardvark-ai-open` on `<body>` while it is open.
+While a modal `<dialog>` is in front of the page, or search is open, it leaves <kbd>Esc</kbd>
+and its keyboard shortcut alone.
 
 It returns `L`, the assistant's strings, each in English when the props leave it out. The ones an
 island draws are `trigger`, `title`, `close`, `fullscreen`, `exitFullscreen`, `clear`,
@@ -401,10 +503,11 @@ the assistant fills the page.
 `messages` is the conversation. A message has a `role`, `user` or `assistant`, and its `content`. A
 question that went out with background for the model has the reader's own words in `display`, to
 draw in place of `content`, and one sent with files lists them in `attachments`, each with a `name`,
-a `kind` and, for an image, a `thumb`, for `AttachChip`. An answer's `content` is Markdown for
-`AssistantMessageMarkdown`; it can also have `reasoning`, the model's thinking as plain text, `ctx`,
-the pages it drew on as `[{ url, title }]`, and `vote`, `up` or `down` once the reader has rated it.
-Run each of those URLs through `sanitizeHref` before making it a link. `turn(i)` says how to draw
+a `kind` and, for an image sent since the page loaded, a `thumb`, for `AttachChip`. An answer's
+`content` is Markdown for `AssistantMessageMarkdown`; it can also have `reasoning`, the model's
+thinking as plain text, for `ReasoningTrace`, `ctx`, the pages it drew on as `[{ url, title }]`, for
+`AnswerSources`, and `vote`, `up` or `down` once the reader has rated it. An island that draws those
+links itself runs each URL through `sanitizeHref` first. `turn(i)` says how to draw
 the `i`th message: `active`, true for the answer that is arriving; `waiting`, true until that answer
 has text; `working`, the progress line to draw with it, `{ text, announced }`, or `null`, `text`
 being for the eye (`null` while the live `reasoning` stands in for it) and `announced` for a live
@@ -435,10 +538,13 @@ The getters return the props to spread on each part, in the order aardvark's own
 them: `getTriggerProps()` on the **Ask AI** button, its `ref`, `onClick`, `aria-label`,
 `aria-expanded` and `aria-controls`; `getPanelProps()` on the panel, its `id`
 (`aardvark-ai-panel`), its state as `data-open`, `data-fullscreen`, `data-standalone` and
-`data-dragover`, a dialog's role and name, `aria-hidden` while it is closed, the handlers that take
+`data-dragover`, a dialog's role and name, `aria-hidden` while it is closed, `tabIndex` while the
+question field is off, an `onKeyDown` that keeps <kbd>Tab</kbd> in the panel while it covers the page (for
+Safari, give the buttons that can be its first and last `tabIndex={0}`), the handlers that take
 a dropped file, and a `style` that sets `--aardvark-ai-zoom`, the reader's zoom, for your stylesheet
 to apply (`zoom: var(--aardvark-ai-zoom, 1)`); `getLogProps()` on the element that scrolls the
-messages, whose `ref` keeps the newest in view until the reader scrolls up; `getTextareaProps()` on
+messages, whose `ref` keeps the newest in view until the reader scrolls up, and which, once there are
+messages, has a name and a `tabIndex`, so that it scrolls by keyboard too; `getTextareaProps()` on
 the question field, whose `onChange` takes the field's change event, `onKeyDown` sends on
 <kbd>Enter</kbd> but not on
 <kbd>Shift</kbd>+<kbd>Enter</kbd>, and `onPaste` attaches a pasted file; `getSendProps()` on the
@@ -454,13 +560,14 @@ is shown and followed, to your [Aardvark cloud dashboard](/ai-assistant/#the-ana
 aardvark provides two more modules under `@aardvark/islands/<name>`, and they are not for an
 island to import. They are *islands runtimes*: the build wraps each island's root in one, in
 the prerender and in the browser. A theme names its own in `theme.yaml` (see
-[A theme's runtime](#a-themes-runtime)); the packaged `vark` names `mantine-runtime`, and the
-site chrome a theme doesn't [replace](#replacing-the-site-chrome) renders through `mantine-runtime`. An island that called `wrap`
+[A theme's runtime](#a-themes-runtime)); the packaged `vark` names `mantine-runtime`, and
+aardvark's own [site chrome](#replacing-the-site-chrome) renders through `identity-runtime`.
+An island that called `wrap`
 itself would put a second provider inside the one it already has.
 
 #### `@aardvark/islands/mantine-runtime`
 
-The Mantine islands runtime: the site chrome's, and vark's. `wrap(element, ctx)` returns an
+The Mantine islands runtime, which the packaged `vark` names. `wrap(element, ctx)` returns an
 island's root inside Mantine's provider, with the site's Mantine theme and, in the browser, the
 reader's light/dark choice. `ctx` says whether the build prerendered the island (`hydrate`) and whether
 this is that prerender (`ssr`), and carries the `theme` and the reader's `colorScheme` store.
@@ -473,7 +580,9 @@ one per island, so the browser renders neither when it hydrates.
 
 The islands runtime that adds nothing: `wrap(element)` returns an island's root unchanged, with
 no provider and no theme around it, for components that need neither. A theme whose
-`theme.yaml` names no runtime, and builds on none that does, gets this one.
+`theme.yaml` names no runtime, and builds on none that does, gets this one, and
+aardvark's own [site chrome](#replacing-the-site-chrome) renders through it under
+every theme.
 
 ### A theme's runtime
 
@@ -501,9 +610,11 @@ baseLibrary:
   the islands, and an island that imports it by name without a suffix (`./_runtime`) shares its
   one copy, so it can read a context the runtime provides. A theme built on this one replaces it
   like any helper: its `islands/_runtime.tsx` takes the place of the `islands/_runtime.jsx` below
-  and is the file the build checks and bundles, which is why the import carries no suffix. A
-  module that re-exports `@aardvark/islands/mantine-runtime` is a runtime of its own, not the
-  chrome's: it gets no prepared Mantine theme, so a theme that wants the site's names the core
+  and is the file the build checks and bundles, which is why the import carries no suffix. It then
+  renders every island below, the pieces of the site chrome included, so it has to provide what they
+  read; a runtime module of another name leaves those pieces on the one below. A
+  module that re-exports `@aardvark/islands/mantine-runtime` is a runtime of its own, not
+  aardvark's: it gets no prepared Mantine theme, so a theme that wants the site's names the core
   runtime itself. It exports:
   - `wrap(element, ctx)` (required: the build refuses a runtime without it) — returns the
     island's root inside whatever the library needs (its provider, its theme). `ctx.theme` is
@@ -555,20 +666,96 @@ baseLibrary:
   under a runtime that provides Mantine's; a theme on another library sets `nativeMap: null`
   and ships a map island of its own.
 
-The [site chrome](#the-themes-islands) a theme doesn't replace stays Mantine-based: it keeps rendering
-through `@aardvark/islands/mantine-runtime`, beside the theme's runtime, in the same bundle and
-prerender, and a page that shows it also loads Mantine's global stylesheet. That stylesheet loads
+The [site chrome](#the-themes-islands) a theme doesn't replace is plain HTML elements, rendered
+through `@aardvark/islands/identity-runtime`, so it brings no component library with it. A piece a
+theme ships renders through the runtime of the theme that ships it. A theme that builds on `vark`
+and names a runtime of its own therefore keeps vark's pieces on `@aardvark/islands/mantine-runtime`,
+beside its own runtime, in the same bundle and prerender, and a page that shows one also loads
+Mantine's global stylesheet. That stylesheet loads
 ahead of the theme's `runtime.css`, so where both style the same element (the page `body`, form
 controls) the theme's library wins.
+A theme that sets `extends: null` has none of vark's pieces, so its site bundles Mantine only if the
+theme or the project uses it. Without Mantine's global stylesheet, the page's margin, font, colors,
+`color-scheme` and `box-sizing` are the theme's to set. Without its runtime, so is the
+[color scheme's attribute](#themeyaml-keys). Set it in the theme's `color-scheme.js`, which the layout
+loads in its `<head>` and the [installed app](/ai-assistant/#install-it-as-an-app)'s page loads by
+itself: from the reader's saved choice (`localStorage['aardvark-color-scheme']`) or else the
+system's, or, in a theme with a single color scheme, always to that one. While it is absent, aardvark's
+own colors for code, and the site's logo in the assistant's panel, follow the system.
 
 ## Replacing the site chrome
 
-A theme replaces a piece of the [site chrome](#the-themes-islands) by shipping an island of that
+A theme that builds on `vark` has vark's version of each piece of the
+[site chrome](#the-themes-islands), drawn with Mantine. One that builds on nothing
+(`extends: null`) has aardvark's own, drawn in plain HTML elements with no component library, so
+its site has a search box, a reader assistant and the rest before the theme ships any. Its
+layout [places them](/theming/#what-the-layout-receives).
+
+aardvark's own take their look from the theme:
+
+- **Colors.** They read nine of the custom properties vark's `theme.scss` sets: `--aardvark-fg`,
+  `--aardvark-bg`, `--aardvark-muted`, `--aardvark-surface`, `--aardvark-hover`,
+  `--aardvark-border`, `--aardvark-link`, `--aardvark-accent` and `--aardvark-accent-solid`. A
+  theme sets the ones it wants; the rest follow from those, or from the page's text color and the
+  browser's own colors. The browser's follow the page's CSS `color-scheme`, so a theme with a dark
+  page has to declare it. A part of the page in other colors, such as a dark header over a light page,
+  sets them again for the pieces in it. `--aardvark-muted` and `--aardvark-link` need a contrast of
+  4.5:1 with the page, and `--aardvark-accent`, the color of focus rings, stars and icons, 3:1. The link
+  and the accent need theirs with `--aardvark-surface` and `--aardvark-hover` too, which the assistant's
+  answers and the code in them are on. White text is on `--aardvark-accent-solid`: without it, on the
+  accent, made opaque and darkened until it has 4.5:1, so set it if you aim for AAA (7:1). The build
+  [checks](/accessibility/#build-time-contrast-check) all but the accent's.
+- **Rules.** Each piece has `aardvark-…` classes to style it by. Its rules have no specificity, the
+  assistant's [answers and files](#aardvarkislandsassistant-parts) aside, so a rule of the theme's
+  wins, even one for every `button` or `a`. Two kinds don't: one in a CSS `@layer`, which any rule
+  outside a layer beats, and one with no specificity either, for `*` or all inside `:where()`. So a
+  reset for `*` leaves them their margins. A header button's label and fill are on the `<span>` in it
+  (`.aardvark-top-button > span`).
+- **The assistant's panel.** It lies over the right edge of the page, `--aardvark-ai-w` wide (380
+  pixels if the theme sets none), below a header and a row of tabs as tall as `--aardvark-header-h`
+  and `--aardvark-tabbar-h` say (0 if it sets none), or over the whole of a narrow page. In full
+  screen the conversation is at most `--aardvark-content-max-wide` wide (1100 pixels if it sets
+  none). `<body>` has the class `aardvark-ai-open` while it is open, so a theme can make room for it.
+  Its `z-index` is 1101, over a header that stays in place. If your theme has dialogs below that level
+  that aren't `<dialog>` elements, give `.aardvark-ai-panel` a lower one.
+  The [installed app](/ai-assistant/#install-it-as-an-app)'s page, which holds the panel alone, loads
+  only these of the theme's files, by name: `theme.scss` or `theme.css`, `color-scheme.js` and
+  `pwa.js`.
+
+A theme replaces a piece by shipping an island of that
 piece's name: `islands/Search.jsx` replaces the search box, `islands/TopButton.jsx` the header
-buttons. aardvark still decides where and when the piece appears, builds its props (page
+buttons. aardvark still decides when the piece appears, builds its props (page
 feedback's come from the theme's layout, which mounts it) and bundles it; the theme's island
-renders it, through the theme's runtime. Each piece the theme doesn't ship stays aardvark's own,
+renders it, through the runtime of the theme that ships it. Each piece no theme ships
+stays aardvark's own,
 and a project's `snippets/<Name>.jsx` still replaces either.
+
+To edit the piece your site has rather than write one, copy it into your theme:
+
+```bash
+vark eject Search
+```
+
+[`vark eject`](/cli/#vark-eject-piece) copies the piece as your site draws it. On `vark` that is
+vark's version, and in a theme that builds on nothing aardvark's own; the site looks the same until
+you edit the copy. (If your theme has a `button` tag of its own, a copied `TopButton` gets the
+[fields that tag lists](/components/buttons/button/#in-the-header), and the command names those that
+the packaged piece got and the copy doesn't, or the other way round.) Most of vark's pieces have no
+stylesheet of their own: their look comes from Mantine and from the rules in your `theme.scss`. In a
+theme that builds on `vark` with an [islands runtime](#islands-runtimes) of its own, it is
+aardvark's too, since vark's version needs Mantine's. The command's reference says where the copy
+goes, what an upgrade of aardvark leaves alone and how to get the packaged piece back.
+
+If your site is a folder inside a JavaScript project and has no `package.json`, give it one before you
+copy a piece. A copy is a theme island of your own, so from then on such a folder
+[builds from that project's packages](/getting-started/installation/#prerequisites), which may lack
+what the theme needs.
+
+The packaged `vark` is the worked example: its
+[`islands/`](https://github.com/aardvarkdocs/sample-site/tree/main/themes/vark/islands) holds
+all nine. Where a piece has a [hook](#modules-aardvark-provides-to-islands), the island is the
+call to it and the markup its props go on: `Search.jsx` calls `useSearch`, `Survey.jsx` calls
+`useSurvey`.
 
 | Island | Where it appears | Shown when | What a replacement keeps |
 | --- | --- | --- | --- |
@@ -596,11 +783,12 @@ props as JSON in its `data-aardvark-props` attribute.
 
 The site's configuration still decides whether a piece appears: a replacement renders only where
 aardvark's would, and `search: false` removes the search box whoever renders it. A replacement
-renders through the theme's runtime, so a runtime that can't be bundled leaves it as its static
+renders through the runtime of the theme that ships it,
+so a runtime that can't be bundled leaves it as its static
 placeholder, with the theme's other islands, while the pieces the theme doesn't replace keep
 working.
 
-With the reader assistant on, aardvark's own pieces also report to your Aardvark cloud
+With the reader assistant on, aardvark's own pieces, and vark's, also report to your Aardvark cloud
 dashboard: the assistant its [conversations and votes](/ai-assistant/#the-analytics-dashboard), the
 search box its [search analytics](/search/#search-analytics-dashboard-ai-enabled-sites),
 page feedback its [ratings and comments](/analytics/#ratings-in-the-aardvark-cloud-dashboard), and

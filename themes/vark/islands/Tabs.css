@@ -2,7 +2,7 @@
    {% tabs %}/{% tab %} blocks). Everything is scoped under the [data-aardvark-tabs]
    attribute the island sets on the Mantine Tabs root, so it never touches the
    unrelated header nav tab bar (.aardvark-tabs / .aardvark-tab in theme.css).
-   Colors reuse the chrome's --aardvark-* tokens (Mantine-variable backed), so the
+   Colors reuse the chrome's --aardvark-* tokens, so the
    bar tracks light/dark and the configured accent automatically.
 
    This file is co-located with the island and bundled into islands.css by esbuild

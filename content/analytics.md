@@ -161,7 +161,7 @@ a real id, so GA is active here. The built-in search box reports through the sam
 The default theme adds a **"Was this page helpful?"** widget at the bottom of every
 page — the built-in `PageFeedback` island. A visitor picks a star rating (they can
 adjust it — the value they settle on is what's recorded); the widget thanks them and
-reveals an optional comment box (a Mantine `Textarea` + a **Submit** button). Two
+reveals an optional comment box with a **Submit** button. Two
 Google Analytics events fire, each once per page:
 
 ```js
@@ -189,10 +189,12 @@ The reader can change their pick before it's recorded — re-picks are debounced
 3 → 5 correction sends a single `page_rating` with the final 5; once recorded, the
 stars lock so the visible rating always matches what was sent.
 
-To customize the wiring — send the events elsewhere (your own endpoint, PostHog, …),
-change the copy, or restyle the box — drop a `snippets/PageFeedback.jsx` into your
-project; a project snippet of that name overrides the built-in island. To drop the
-widget entirely, set `pageFeedback: false` in `aardvark.config.yaml`; to hide it on one
+To change the box's text or markup, or restyle it, run `vark eject PageFeedback`: it copies the
+built-in island into your theme for you to edit (see
+[Replacing the site chrome](/theming/component-library/#replacing-the-site-chrome)). To send the events
+elsewhere (your own endpoint, PostHog, …), put your own code in place of the copy's
+`usePageFeedback`, or drop a `snippets/PageFeedback.jsx` into your project; a project snippet of that
+name overrides the built-in island. To drop the widget entirely, set `pageFeedback: false` in `aardvark.config.yaml`; to hide it on one
 page, set `pageFeedback: false` in that page's front matter. (The standalone
 [`{% raw %}{% rating %}{% endraw %}`](/components/inputs/rating/) component is still available for star ratings
 anywhere in your content.)

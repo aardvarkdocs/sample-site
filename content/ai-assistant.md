@@ -123,6 +123,12 @@ for those analyses. Existing history remains, and separately enabled feedback, s
 and Content Reach continue to collect their own events.
 {% endCallout %}
 
+### Change how it looks
+
+Your theme's stylesheet can restyle the assistant. To change its markup as well, run
+`vark eject AiAssistant`: it copies the assistant into your theme for you to edit (see
+[Replacing the site chrome](/theming/component-library/#replacing-the-site-chrome)).
+
 ### Install it as an app
 
 Turning the assistant on also publishes a reserved `/_assistant/` page — the assistant alone, permanently

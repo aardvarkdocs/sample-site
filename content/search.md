@@ -12,8 +12,8 @@ weight: 50
 # Search
 
 Aardvark has **built-in search** — no Algolia, no crawler, no API keys. The build
-writes a full-text index of your site and a Mantine search box scores it in the
-browser as you type.
+writes a full-text index of your site and a search box scores it in the browser
+as you type.
 
 ## Using it
 
@@ -483,6 +483,12 @@ attention if your host sets long, non-revalidating cache lifetimes on JSON.
 > the index, the fetch, and every other asset are written for that prefix — dropping a
 > root-built site under a sub-path leaves those requests 404ing.
 
+## Changing how it looks
+
+Your theme's stylesheet can restyle the search box and its results. To change their markup as well, run
+`vark eject Search`: it copies the search box into your theme for you to edit (see
+[Replacing the site chrome](/theming/component-library/#replacing-the-site-chrome)).
+
 ## Turning it off
 
 Search is on by default. To disable both the header box and the index file, set:
@@ -491,6 +497,6 @@ Search is on by default. To disable both the header box and the index file, set:
 search: false
 ```
 
-> The search box is a Mantine island, so it appears on builds that bundle islands
+> The search box is an island, so it appears on builds that bundle islands
 > (Node + esbuild — the default). `search-index.json` is written either way, so a
 > `--no-bundle` build can still be searched once rebuilt with the bundle.

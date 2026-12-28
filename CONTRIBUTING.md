@@ -104,8 +104,10 @@ welcome.
   lockfiles; archives; license and notice files; tool settings files
   (`tsconfig.json`, `jsconfig.json`, and any file or folder whose name starts
   with a dot); and anything in a `vendor/` folder. A file in
-  `themes/vark/islands/` can't take the name of one of aardvark's own
-  interface components, such as `Search` or `AiAssistant`, in any letter case.
+  `themes/vark/islands/` can't take the name of one of the nine islands that
+  draw the site's own interface, such as `Search` or `AiAssistant`, in any
+  letter case. Nor can it take one after an underscore, as `_tagCloud.jsx`
+  does. Only maintainers change those files.
   `themes/vark/fonts/` isn't published here.
 - **Vendored bundles are maintainer-only.** The third-party bundles in
   `themes/vark/` (`mermaid.min.js` and `markdeep.min.js`) are updated by the

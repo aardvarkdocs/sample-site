@@ -1,0 +1,27 @@
+/* Styles for the TagCloud island (TagCloud.jsx): the standalone link-mode
+   cloud. The box mirrors .aardvark-changelog-cloud's recipe (Changelog.css); [data-rail]
+   compacts it for the right rail. Colors ride Mantine's semantic vars so dark mode flips
+   automatically. */
+
+.aardvark-tagcloud {
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+/* Link-mode badges navigate — no toggle affordance needed, just an underline-free link. */
+.aardvark-tagcloud-tag {
+  text-decoration: none;
+}
+.aardvark-tagcloud-tag:focus-visible {
+  outline: 2px solid var(--aardvark-accent, var(--mantine-primary-color-filled));
+  outline-offset: 2px;
+}
+
+/* --- right-rail compaction --- */
+[data-aardvark-tagcloud][data-rail] .aardvark-tagcloud {
+  padding: var(--mantine-spacing-sm);
+}
+[data-aardvark-tagcloud][data-rail] .aardvark-tagcloud .mantine-Group-root {
+  gap: 6px; /* tighter badge wrap in the narrow rail */
+}

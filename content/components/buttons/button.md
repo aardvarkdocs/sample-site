@@ -458,15 +458,22 @@ component('aardvark', 'button', text="See what's included", variant='subtle', ur
 The site's top-bar call-to-action buttons take the same fields as this tag: a
 `components/button.md` of yours changes `{% raw %}{% button %}{% endraw %}` on your pages, not the
 header. Configure them with `topButtons` in `aardvark.config.yaml` — each entry accepts every
-field below. The
+field below, and vark's header buttons use them all. The
 default is a **Login** (outline) + **Sign up** (grape→pink gradient at 135°) pair;
-set `topButtons: []` to hide them. They are aardvark's own `TopButton` island, part of the
-site chrome rather than this tag, so a `snippets/Button.jsx` override doesn't restyle them:
-override `snippets/TopButton.jsx` for that, or style their `aardvark-top-button` class.
+set `topButtons: []` to hide them. They are a `TopButton` island, part of the
+[site chrome](/theming/component-library/#replacing-the-site-chrome) rather than this tag, so
+a `snippets/Button.jsx` override doesn't restyle them: run `vark eject TopButton` and edit the copy
+for that, or style their `aardvark-top-button` class.
 
-aardvark's own `TopButton` receives the fields of the packaged vark tag that an entry sets, as
-props of the same names. A `TopButton` your theme or a snippet ships receives those of the
-theme's `button` tag, one in your `themes/vark/components/` included, or, under a theme with no
+The packaged vark's `TopButton` receives the fields of the packaged vark tag that an entry
+sets, as props of the same names. So does aardvark's own, which the header has when no theme
+ships one: it draws `outline` as an outline and any other `variant` filled, shows `leftSection` and
+`rightSection` beside the label, makes a `disabled` entry a button that does nothing even with a
+`url`, and sets `variant`, `color` and `size` on the button as `data-` attributes for the theme's
+stylesheet. Mantine's other fields, such as `radius`, `fullWidth`, `w` and the gradient's, have no effect on
+it: set those in the stylesheet, on `.aardvark-top-button`. Any other
+`TopButton` your theme or a snippet ships receives those of the theme's `button` tag, one in
+your `themes/vark/components/` included, or, under a theme with no
 `button` tag or one that takes any attribute (`passthrough: true`), every field that holds a
 string, number or boolean. Either way, except these:
 

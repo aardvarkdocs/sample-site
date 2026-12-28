@@ -24,22 +24,22 @@ component. Its props arrive as the component's props, and anything you wrap beco
 `children`:
 
 ```jsx
-// snippets/Stepper.jsx
+// snippets/Counter.jsx
 import React, { forwardRef, useState } from 'react';
 import { Button } from '@mantine/core';
 
-const Stepper = forwardRef(function Stepper({ label = 'Clicks', start = 0 }, ref) {
+const Counter = forwardRef(function Counter({ label = 'Clicks', start = 0 }, ref) {
   const [n, setN] = useState(start);
   return <Button ref={ref} onClick={() => setN((c) => c + 1)}>{label}: {n}</Button>;
 });
 
-export default Stepper;
+export default Counter;
 ```
 
 That `useState` is the tell — it holds live client state, which a `.md` macro can't.
-The file name (`Stepper`) is the component name. It's bundled into the site's single
+The file name (`Counter`) is the component name. It's bundled into the site's single
 islands bundle alongside everything else, and a stylesheet it imports
-(`import './Stepper.css'`) rides along with it — this site's `snippets/CodeBlock.jsx`
+(`import './Counter.css'`) rides along with it — this site's `snippets/CodeBlock.jsx`
 does exactly that.
 
 {% callout title="Good to know" severity="info" %}

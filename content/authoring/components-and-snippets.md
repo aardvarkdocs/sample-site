@@ -74,8 +74,12 @@ mounts *your* component everywhere, not the shipped one; Aardvark bundles your f
 place. That's the supported way to customize a built-in island wholesale (restyle it, swap
 its data source, change its behavior) without forking the theme — for example, replacing the
 built-in [survey](/survey/) card with your own `snippets/Survey.jsx`. The precedence is
-*Mantine → built-in island → your snippet*, last one wins, so your `snippets/` always takes
-priority.
+*Mantine → built-in island → your theme's island → your snippet*, last one wins, so your
+`snippets/` always takes priority.
+
+To edit the survey, the search box or another piece of the
+[site chrome](/theming/component-library/#replacing-the-site-chrome) rather than write your own, run
+`vark eject Survey`: it copies the piece into your theme.
 
 ### A snippet is also a tag
 

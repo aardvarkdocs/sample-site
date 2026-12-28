@@ -1,7 +1,7 @@
 /* Styles for the {% tree %} island (Tree*.jsx, behind the built-in
    tree/folder/file block components). Everything is scoped under the [data-aardvark-tree]
    attribute the root island sets, so it never leaks into page content. Colors reuse the
-   chrome's --aardvark-* tokens (Mantine-variable backed, with Mantine fallbacks) so the
+   chrome's --aardvark-* tokens (with Mantine fallbacks) so the
    tree tracks light/dark and the configured accent automatically.
 
    Co-located with Tree.jsx and bundled into islands.css by esbuild (aardvark

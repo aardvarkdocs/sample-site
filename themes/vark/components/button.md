@@ -62,12 +62,11 @@ emits: [Button]
 body: python
 ---
 ```python
-# The header's topButtons take these same fields (the Button page's "In the header"); the
-# chrome reads them from this front matter.
-# Unset (None / '' / False) → omitted so Mantine's own
-# defaults apply; url renders the Button as a link (component='a' + href), and a
-# scoped reset in theme.css (.aardvark-content a:not(.mantine-Button-root)) keeps it
-# looking like a button rather than a prose link. `id` is forwarded as a React prop
+# The header's topButtons take these same fields (the Button page's "In the header");
+# aardvark reads them from this front matter. Unset (None / '' / False) → omitted so
+# Mantine's own defaults apply; url renders the Button as a link (component='a' + href),
+# and a scoped reset in theme.css (.aardvark-content a:not(.mantine-Button-root)) keeps
+# it looking like a button rather than a prose link. `id` is forwarded as a React prop
 # and lands on the rendered DOM element (so `#id` selectors work in CSS / JS).
 # `onclick` rides the islands `attr=` channel (raw HTML attribute, not a React prop —
 # React would expect a function, but we have a string of JS).

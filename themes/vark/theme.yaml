@@ -6,12 +6,11 @@
 # string (an unquoted 1.10 would read as the number 1.1).
 themeApi: "1.0"
 
-# The islands runtime every island but the site chrome renders through: the module whose
-# wrap(element, ctx) puts an island's root inside what its component library needs. vark's islands
-# are Mantine components, so it names aardvark's own Mantine runtime (the one the site chrome
-# renders through too, so a page carries one Mantine provider setup, not two). noDomRef names the
-# components whose island exposes no DOM node for an `attr` to land on; aardvark applies such an
-# attr to the island's rendered root instead.
+# The islands runtime this theme's islands render through, its search box and the rest of its site
+# chrome included: the module whose wrap(element, ctx) puts an island's root inside what its
+# component library needs. vark's islands are Mantine components, so it names aardvark's own
+# Mantine runtime. noDomRef names the components whose island exposes no DOM node for an `attr` to
+# land on; aardvark applies such an attr to the island's rendered root instead.
 runtime:
   module: "@aardvark/islands/mantine-runtime"
   noDomRef: [Accordion, MenuSub, NumberFormatter]

@@ -290,9 +290,9 @@ footer:
   tagline: The first word in documentation.
 
 # Menu-based breadcrumbs render at the top of every page (except home), built
-# from the page's own tab menu (front matter) and shown with Mantine's
-# Breadcrumbs component. On by default; set `breadcrumbs: false` to turn them
-# off, or use the mapping form to tune the Home crumb / separator.
+# from the page's own tab menu (front matter). On by default; set
+# `breadcrumbs: false` to turn them off, or use the mapping form to tune the
+# Home crumb / separator.
 # breadcrumbs:
 #   enabled: true
 #   home: true
@@ -521,8 +521,8 @@ github:
 gitfolder:
   maxFiles: 1000
 
-# Call-to-action buttons in the top-right of the header. Each is a Mantine Button
-# island (same wrapper as the built-in `{% button %}` tag): `text`, `url`, `variant`
+# Call-to-action buttons in the top-right of the header. Each looks like the theme's
+# `{% button %}` and takes the same fields: `text`, `url`, `variant`
 # (any Mantine Button variant — filled, outline, light, subtle, default, transparent,
 # white, gradient), and an optional `color` (a Mantine color name or any CSS color;
 # defaults to the theme's primary). Omit the whole key to get the Login/Sign up

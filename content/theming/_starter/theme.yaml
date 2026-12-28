@@ -1,0 +1,4 @@
+# None of vark's tags and components, and no Mantine.
+extends: null
+# The attribute theme.scss has its dark colors on.
+colorSchemeAttribute: data-theme

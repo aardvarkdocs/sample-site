@@ -81,7 +81,7 @@ cd my-docs
 
 This creates a project with two starter pages (`content/index.md` and
 `content/quickstart.md`), a sample data file (`data/products.yaml`), the editable
-default theme in `themes/vark/`, an example snippet (`snippets/Callout.jsx`), a
+default theme in `themes/vark/`, an example snippet (`snippets/Counter.jsx`), a
 root `custom.css`, a `package.json` for the islands, and a `.gitignore` that
 already excludes `build/`, `node_modules/`, `.aardvark-cache/`, and `.env`.
 

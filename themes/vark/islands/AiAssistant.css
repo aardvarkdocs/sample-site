@@ -1,0 +1,534 @@
+/* Styles for the built-in "Ask AI" assistant (AiAssistant.jsx): the header trigger pill
+   and the right-pinned chat column (a fixed <aside> the island portals onto document.body).
+   Everything is scoped under .aardvark-ai-trigger / .aardvark-ai-panel and reuses the
+   chrome's --aardvark-* tokens, so it tracks light/dark and the
+   configured accent automatically. The layout *reflow* (reserving a right gutter while the
+   panel is open) lives in theme.css, the canonical layout owner — see body.aardvark-ai-open.
+
+   Co-located with the island and bundled into islands.css. */
+
+/* Header trigger — a gradient pill sitting just right of the search box, the pair centered in the
+   top bar. #aardvark-search (theme.css) is `flex: 1; justify-content: flex-end` and this is
+   `flex: 1; justify-content: flex-start`: the two halves grow equally, so the search box lands at
+   the right of its half and the trigger at the left of its half — adjacent, centered. */
+#aardvark-ai {
+  flex: 1;
+  display: flex;
+  justify-content: flex-start;
+}
+.aardvark-ai-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 999px;
+  /* Match the default "Sign up" CTA — Mantine gradient grape→pink at 135° (the default
+     `topButtons`): the assistant is the same kind of primary call-to-action. */
+  background: linear-gradient(135deg, var(--mantine-color-grape-6), var(--mantine-color-pink-6));
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.15s ease, box-shadow 0.15s ease;
+}
+.aardvark-ai-trigger:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+}
+.aardvark-ai-trigger-icon {
+  flex: none;
+  color: #fff;
+}
+.aardvark-ai-trigger-keys {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: 2px;
+}
+.aardvark-ai-trigger-keys kbd {
+  /* Pin the LIGHT <Kbd> look (near-white face, dark glyphs) regardless of the page theme — the trigger is a
+     fixed grape→pink gradient, so white keycaps read cleanly on it in both modes. Without this, Mantine's
+     default Kbd flips to a dark/charcoal keycap in dark mode. The `gray-*` palette vars are fixed values, so
+     pinning them holds the light look in both modes. Same compact size as Search (font-size 11px / 1px 5px). */
+  font-size: 11px;
+  padding: 1px 5px;
+  color: var(--mantine-color-gray-7);
+  background: var(--mantine-color-gray-1);
+  border: 1px solid var(--mantine-color-gray-3);
+}
+/* Show the platform-correct modifier (⌘ on mac, Ctrl elsewhere). color-scheme.js sets
+   :root[data-aardvark-platform] before first paint and this island CSS is render-blocking (like the
+   .aardvark-ai-trigger gradient above), so the right key shows on load with no Ctrl→⌘ swap. */
+.aardvark-ai-trigger-keys .aardvark-key-mac {
+  display: none;
+}
+:root[data-aardvark-platform='mac'] .aardvark-ai-trigger-keys .aardvark-key-mac {
+  display: inline;
+}
+:root[data-aardvark-platform='mac'] .aardvark-ai-trigger-keys .aardvark-key-other {
+  display: none;
+}
+@media (max-width: 640px) {
+  .aardvark-ai-trigger-label {
+    display: none;
+  }
+  .aardvark-ai-trigger-keys {
+    display: none;
+  }
+  .aardvark-ai-trigger {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+/* No hover-capable input at all (phone/tablet with no keyboard): the ⌘I/Ctrl+I hint is
+   meaningless, so hide it regardless of viewport width — a tablet or large phone in
+   landscape can be wider than the 640px breakpoint above yet still have no keyboard. The
+   label stays (only the keycaps go), matching Search's touch rule in theme.css. any-hover
+   (not hover) so an iPad with a Magic Keyboard — its trackpad hovers — keeps the hint,
+   since the shortcut works. */
+@media (any-hover: none) {
+  .aardvark-ai-trigger-keys {
+    display: none;
+  }
+}
+
+/* Right-pinned chat column. On desktop it sits below the header/tab bar and the page
+   content reflows to make room (theme.css). */
+.aardvark-ai-panel {
+  position: fixed;
+  top: calc(var(--aardvark-header-h) + var(--aardvark-tabbar-h));
+  right: 0;
+  width: var(--aardvark-ai-w, 380px);
+  height: calc(100vh - var(--aardvark-header-h) - var(--aardvark-tabbar-h));
+  display: flex;
+  flex-direction: column;
+  background: var(--aardvark-bg);
+  border-left: 1px solid var(--aardvark-border);
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.06);
+  z-index: 50;
+  /* Slide in/out from the right. Closed = off-screen + non-interactive: `visibility: hidden` pulls
+     it from the tab order / AT, delayed by the slide duration so it stays visible *through* the
+     slide-out. The page-content reflow (body.aardvark-ai-open .aardvark-layout, theme.css)
+     transitions its padding in lockstep, so the panel and the content move together. */
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform 0.28s ease, visibility 0s linear 0.28s;
+}
+.aardvark-ai-panel[data-open='true'] {
+  transform: translateX(0);
+  visibility: visible;
+  transition: transform 0.28s ease, visibility 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .aardvark-ai-panel,
+  .aardvark-ai-panel[data-open='true'] {
+    transition: visibility 0s; /* honor reduced-motion: snap, don't slide */
+  }
+}
+
+/* Fullscreen mode (the header toggle): the panel takes over the viewport — same footprint as the narrow
+   overlay below, but ON DEMAND at any width. The message column + composer are capped to the wide-mode
+   content width and centered, so a long answer wraps at a readable measure instead of running the full
+   screen width unwrapped. */
+.aardvark-ai-panel[data-fullscreen='true'] {
+  top: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 1001;
+  box-shadow: none;
+}
+.aardvark-ai-panel[data-fullscreen='true'] .aardvark-ai-head,
+.aardvark-ai-panel[data-fullscreen='true'] .aardvark-ai-msgs,
+.aardvark-ai-panel[data-fullscreen='true'] .aardvark-ai-input {
+  max-width: var(--aardvark-content-max-wide);
+  width: 100%;
+  margin-inline: auto;
+}
+
+/* Standalone /_assistant page (and the installed app): the panel IS the page. It starts open +
+   fullscreen, so there's nothing to slide in FROM — pin it in place with no enter transition so the
+   first paint isn't a flash of the off-screen/slide state. The [data-fullscreen] rule above still
+   supplies the full-viewport geometry. */
+.aardvark-ai-panel[data-standalone='true'] {
+  transform: none;
+  visibility: visible;
+  transition: none;
+}
+
+/* Empty-state "Install app" offer: a small, centered affordance under the disclaimer. */
+.aardvark-ai-install {
+  margin-top: 12px;
+  text-align: center;
+}
+
+.aardvark-ai-head {
+  flex: none;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--aardvark-border);
+}
+.aardvark-ai-head .aardvark-brand {
+  min-width: 0;
+}
+.aardvark-ai-head .aardvark-brand-logo {
+  max-width: min(42vw, 180px);
+  overflow: hidden;
+}
+/* The real site logo sits in the header (reusing theme.css's .aardvark-brand/.aardvark-logo +
+   light/dark swap); rein in its height to fit the header's tighter padding (theme.css sizes it
+   for the taller site header). */
+.aardvark-ai-head .aardvark-logo {
+  height: 22px;
+  max-width: 100%;
+  object-fit: contain;
+}
+/* Site-name text brand (logo-less standalone app): theme.css sizes .aardvark-brand-text at 2rem for
+   the site header — too large here, so rein it in to fit the header row. */
+.aardvark-ai-head .aardvark-brand-text {
+  font-size: 1.1rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.aardvark-ai-actions {
+  flex: none;
+}
+@media (max-width: 640px), (any-hover: none) {
+  .aardvark-ai-head {
+    gap: 8px;
+    min-height: 60px;
+    padding: 9px max(10px, env(safe-area-inset-right)) 9px max(10px, env(safe-area-inset-left));
+  }
+  .aardvark-ai-head .aardvark-logo {
+    height: 30px;
+  }
+  .aardvark-ai-head .aardvark-brand-logo {
+    max-width: min(36vw, 170px);
+  }
+  .aardvark-ai-head .aardvark-brand-text {
+    max-width: min(36vw, 170px);
+    font-size: 1.25rem;
+  }
+  .aardvark-ai-actions {
+    gap: 3px;
+  }
+  .aardvark-ai-head-action {
+    --ai-size: 42px;
+    min-width: 42px;
+  }
+  .aardvark-ai-head-action svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+@media (max-width: 380px) {
+  .aardvark-ai-head {
+    gap: 6px;
+  }
+  .aardvark-ai-head .aardvark-brand-logo,
+  .aardvark-ai-head .aardvark-brand-text {
+    max-width: 28vw;
+  }
+  .aardvark-ai-actions {
+    gap: 2px;
+  }
+  .aardvark-ai-head-action {
+    --ai-size: 40px;
+    min-width: 40px;
+  }
+}
+
+.aardvark-ai-log {
+  flex: 1 1 auto;
+  min-height: 0; /* let the ScrollArea actually scroll inside the flex column */
+  /* In-app zoom (the header +/- controls): scale the conversation. `zoom` keeps the fixed
+     full-viewport frame + header controls at native size — scaling the panel itself would push it
+     past 100vw/100dvh. Default 1 (var fallback) leaves every other surface untouched. `zoom` is
+     standardized but only reached Firefox 126 (May 2024); on older Firefox it's ignored on both
+     this rule and .aardvark-ai-input together, so the panel simply doesn't zoom (graceful no-op). */
+  zoom: var(--aardvark-ai-zoom, 1);
+}
+/* The conversation, which Tab comes to so that it scrolls by keyboard. The panel would cut off a ring outside it. */
+.aardvark-ai-log > [tabindex]:focus-visible {
+  outline: 2px solid var(--aardvark-accent);
+  outline-offset: -2px;
+}
+
+/* Message bubbles: a question is plain text, an answer rendered Markdown (@aardvark/islands/assistant-parts). */
+.aardvark-ai-msg {
+  display: flex;
+  flex-direction: column;
+}
+.aardvark-ai-msg-user {
+  align-items: flex-end;
+}
+.aardvark-ai-msg-assistant {
+  align-items: flex-start;
+}
+.aardvark-ai-bubble {
+  max-width: 100%;
+  padding: 8px 11px;
+  border-radius: 12px;
+}
+/* Message text a touch smaller than Mantine's "sm" (14px). rem keeps it scaling with reader zoom; the
+   em-relative code/heading/table sizes in an answer scale with it. The
+   .aardvark-ai-msg scope (0-2-0) outranks Mantine's single-class size, so no !important is needed. */
+.aardvark-ai-msg .aardvark-ai-bubble {
+  font-size: 0.8125rem;
+}
+/* User text is plain (no Markdown) — preserve its line breaks. Assistant content is rendered
+   to block elements by renderMarkdown(), which bring their own spacing. */
+.aardvark-ai-msg-user .aardvark-ai-bubble {
+  white-space: pre-wrap;
+}
+.aardvark-ai-msg-user .aardvark-ai-bubble {
+  /* White text on the accent: use accent-solid (the darker primary, AA under white in both schemes)
+     so the bubble doesn't wash out in dark mode, where --aardvark-accent lightens to $primary-dark. */
+  background: var(--aardvark-accent-solid, var(--aardvark-accent));
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+.aardvark-ai-msg-assistant .aardvark-ai-bubble {
+  background: var(--aardvark-surface);
+  color: var(--aardvark-fg);
+  border-bottom-left-radius: 4px;
+}
+.aardvark-ai-vote {
+  margin-top: 2px;
+}
+.aardvark-ai-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--aardvark-muted);
+  font-style: italic;
+}
+/* Recolor the Mantine Loader to the muted token via its CSS var (the `color` prop only takes theme
+   colors). The dot animation is stopped under reduced motion below. */
+.aardvark-ai-loader {
+  --loader-color: var(--aardvark-muted);
+}
+/* Re-mounted via a React key on each phrase/status change, so this fade fires once per swap. */
+.aardvark-ai-dots-text {
+  animation: aardvark-ai-phrase-in 0.28s ease;
+}
+@keyframes aardvark-ai-phrase-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Snap the phrase swap and stop the Loader's dot animation (Mantine's Loader doesn't self-disable
+     for reduced motion), matching the float/panel reduced-motion handling elsewhere in this file. */
+  .aardvark-ai-dots-text {
+    animation: none;
+  }
+  .aardvark-ai-loader,
+  .aardvark-ai-loader * {
+    animation: none !important;
+  }
+}
+
+.aardvark-ai-notice {
+  background: var(--aardvark-surface);
+}
+.aardvark-ai-escalate a {
+  color: var(--aardvark-link, var(--aardvark-accent));
+}
+
+.aardvark-ai-input {
+  flex: none;
+  padding: 10px 12px;
+  border-top: 1px solid var(--aardvark-border);
+  zoom: var(--aardvark-ai-zoom, 1); /* match the conversation's in-app zoom (see .aardvark-ai-log) */
+}
+
+/* --- Attachments (file uploads) ----------------------------------------- */
+/* Chip lists: pending uploads above the composer (removable), and read-only chips on a sent user
+   bubble. Wrap so several files don't force horizontal scroll in the narrow column. */
+.aardvark-ai-attach-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.aardvark-ai-attach-pending {
+  margin-bottom: 8px;
+}
+/* Read-only chips inside a user bubble sit above the message text. */
+.aardvark-ai-msg-user .aardvark-ai-attach-list {
+  margin-bottom: 6px;
+}
+.aardvark-ai-attach-remove {
+  flex: none;
+}
+.aardvark-ai-attach-error {
+  margin-bottom: 8px;
+}
+/* Drag-and-drop overlay covering the panel while a file drag is in progress. */
+.aardvark-ai-drop {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: color-mix(in srgb, var(--aardvark-bg) 86%, transparent);
+  border: 2px dashed var(--aardvark-accent);
+  border-radius: inherit;
+  color: var(--aardvark-accent);
+  font-weight: 600;
+  pointer-events: none; /* the drop is handled by the panel; the overlay never intercepts it */
+}
+.aardvark-ai-panel[data-dragover='true'] {
+  outline: 2px dashed var(--aardvark-accent);
+  outline-offset: -4px;
+}
+/* Empty-state hint shown in the blank log before any messages, the "AI answers can be wrong"
+   disclaimer with it. */
+.aardvark-ai-empty {
+  padding: 24px 16px;
+  text-align: center;
+}
+
+/* Narrow screens (≤1100px, where the TOC is already gone): no reflow room, so the panel
+   becomes a full-screen overlay above the header instead of a side column. */
+@media (max-width: 1100px) {
+  .aardvark-ai-panel {
+    top: 0;
+    width: 100vw;
+    height: 100dvh;
+    z-index: 1001;
+    box-shadow: none;
+  }
+}
+
+/* Cited sources, shown EXPANDED (not a collapsed disclosure) under each completed assistant bubble, in
+   a small font — the bulleted list is useful enough to keep visible. What the sources and the reasoning
+   below share with every other assistant is in the stylesheet of the parts themselves; here are vark's own
+   spacing and type. The parts' rules give way to a site's own for `a`, `details` and `summary`; vark's don't,
+   so what those would change is here as well. */
+.aardvark-ai-sources,
+.aardvark-ai-reasoning {
+  color: var(--aardvark-muted);
+}
+.aardvark-ai-sources-summary,
+.aardvark-ai-reasoning-summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.aardvark-ai-sources {
+  margin: 6px 0 0;
+  font-size: 0.75em;
+}
+.aardvark-ai-sources-summary {
+  user-select: none;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.75;
+}
+.aardvark-ai-sources-list {
+  margin: 2px 0 0;
+  padding-left: 16px;
+}
+.aardvark-ai-sources-list a {
+  color: var(--aardvark-link, var(--aardvark-accent));
+}
+
+/* Reasoning trace from a reasoning model (ai.assistant.reasoning). Two presentations share
+   .aardvark-ai-reasoning-body:
+   • .aardvark-ai-reasoning-live — shown WHILE the model is still thinking (no answer yet), turning the
+     long pre-answer wait into live progress instead of a static spinner;
+   • .aardvark-ai-reasoning (a <details>) — the collapsed, keyboard-toggleable form once the answer has
+     begun (or for an earlier turn), keeping the answer primary while the trace stays inspectable.
+   Both render muted + small, like the sources list, so they read as secondary to the answer. */
+.aardvark-ai-reasoning-live {
+  margin: 0 0 6px;
+  padding: 4px 0 4px 10px;
+  font-size: 0.78em;
+}
+.aardvark-ai-reasoning {
+  margin: 0 0 6px;
+  font-size: 0.75em;
+}
+.aardvark-ai-reasoning-head,
+.aardvark-ai-reasoning-summary {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.75;
+}
+.aardvark-ai-reasoning-summary {
+  user-select: none;
+}
+.aardvark-ai-reasoning-head {
+  margin-bottom: 3px;
+}
+.aardvark-ai-reasoning[open] .aardvark-ai-reasoning-body {
+  margin-top: 3px;
+}
+
+/* Floating "ask AI" bar pinned to the bottom of every page (a body portal from the island). Shown only
+   while the sidebar is closed — submitting it opens the sidebar, which takes over. Sits just under the
+   panel in the stack; on narrow screens it spans nearly the full width. */
+.aardvark-ai-float {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 49;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(620px, calc(100vw - 32px));
+  padding: 6px 6px 6px 14px;
+  background: var(--aardvark-bg);
+  border: 1px solid var(--aardvark-border);
+  border-radius: 999px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+  animation: aardvark-ai-float-in 0.2s ease;
+}
+@keyframes aardvark-ai-float-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aardvark-ai-float {
+    animation: none;
+  }
+}
+.aardvark-ai-float-icon {
+  flex: none;
+  color: var(--aardvark-accent);
+}
+.aardvark-ai-float-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--aardvark-fg);
+  font-size: 0.875rem; /* rem (not px) so it scales with reader zoom, like the rest of the panel */
+  line-height: 1.4;
+  outline: none;
+}
+/* outline:none above drops the browser default — reinstate a keyboard focus ring (WCAG 2.4.7),
+   matching the theme's accent ring (theme.css's consolidated :focus-visible rule). */
+.aardvark-ai-float-input:focus-visible {
+  outline: 2px solid var(--aardvark-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.aardvark-ai-float-input::placeholder {
+  color: var(--aardvark-muted);
+}

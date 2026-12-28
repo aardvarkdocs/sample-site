@@ -6,8 +6,9 @@
 } */
 import { forwardRef, useMemo } from 'react';
 import { SimpleGrid, Text } from '@mantine/core';
-import { collectTags, filterByActiveTags, TagCloudBox, useSyncedTagFilter } from '@aardvark/islands/tag-cloud';
+import { collectTags, filterByActiveTags, useSyncedTagFilter } from '@aardvark/islands/tag-cloud';
 import { FeedIcon } from './_feedIcon';
+import { TagCloudBox } from './_tagCloud';
 import { sanitizeHref } from '@aardvark/islands/safe-href';
 import { resolveCols } from './_colsLadder';
 import ArticleCard from './ArticleCard';
@@ -19,7 +20,7 @@ import { ArticleList as LABELS } from './_ui_strings.json';
 import './ArticleList.css';
 
 // The taxonomy article listing: a responsive grid of ArticleCards with a clickable
-// tag-filter cloud, mirroring Changelog's cloud/layout conventions (same shared @aardvark/islands/tag-cloud
+// tag-filter cloud, mirroring Changelog's cloud/layout conventions (same shared tag-cloud
 // building blocks, same wide/stacked recipe under new class names).
 //
 // Props (from the directive, JSON-encoded):

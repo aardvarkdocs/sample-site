@@ -1,7 +1,7 @@
 /* Styles for the {% gitfolder %} island (GitFolder.jsx, behind the built-in {% gitfolder %}
    block). Everything is scoped under the [data-aardvark-gitfolder] attribute the
    root sets, so it never leaks into page content. Colors reuse the chrome's --aardvark-*
-   tokens (Mantine-variable backed, with Mantine fallbacks) so it tracks light/dark and the
+   tokens (with Mantine fallbacks) so it tracks light/dark and the
    configured accent automatically — same approach as Tree.css.
 
    Co-located with GitFolder.jsx and bundled into islands.css by esbuild (aardvark

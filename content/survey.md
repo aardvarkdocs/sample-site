@@ -231,9 +231,11 @@ closing thank-you — are announced through an `aria-live` region. See the [Acce
 
 ## Customizing
 
-The survey is the built-in `Survey` island. To change the flow, restyle the card, or send
-answers somewhere other than Google Analytics (your own endpoint, PostHog, …), drop a
-`snippets/Survey.jsx` into your project — a project snippet of that name overrides the
-built-in island. To turn the prompt off site-wide, set `survey.enabled: false` in
+The survey is the built-in `Survey` island. To change its markup or restyle the card, run
+`vark eject Survey`: it copies the island into your theme for you to edit (see
+[Replacing the site chrome](/theming/component-library/#replacing-the-site-chrome)). To change the
+flow, or send answers somewhere other than Google Analytics (your own endpoint, PostHog, …), put your
+own code in place of the copy's `useSurvey`, or drop a `snippets/Survey.jsx` into your project — a
+project snippet of that name overrides the built-in island. To turn the prompt off site-wide, set `survey.enabled: false` in
 `aardvark.config.yaml` (or `survey: false` to disable the whole block). To hide it on
 individual pages, set `survey: false` in that page's front matter.

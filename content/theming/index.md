@@ -17,7 +17,7 @@ use, and the **component library** your pages are written with. aardvark ships o
 
 ## Where the theme lives
 
-The bundled `vark` theme is packaged with Aardvark at `aardvark/themes/vark/`. `vark new`
+The bundled `vark` theme is packaged with aardvark at `aardvark/themes/vark/`. `vark new`
 copies its layout, styles and scripts into your project at **`themes/vark/`** — that's your
 editable copy, and a project-local `themes/<name>/` wins over the bundled theme of the same
 name, so you own the full source. Edit the files right there in `themes/vark/`. The theme's
@@ -57,10 +57,11 @@ component library that runs on the React version aardvark bundles: its `theme.ya
 islands runtime and the base library its islands use (see
 [A theme's runtime](/theming/component-library/#a-themes-runtime)). The
 [site chrome](/theming/component-library/#the-themes-islands) — search, the Ask AI assistant and
-the rest of aardvark's own interface — ships with aardvark, and a theme can
-[replace](/theming/component-library/#replacing-the-site-chrome) any piece of it. The pieces it
-leaves alone are built on Mantine whichever theme you use, so a site on another library still
-bundles Mantine for those parts.
+the rest of aardvark's own interface — ships with aardvark in plain HTML elements that take
+the theme's colors, and a theme can
+[replace](/theming/component-library/#replacing-the-site-chrome) any piece of it, as `vark`
+does with Mantine. A theme that builds on nothing (`extends: null`) has every piece, and its
+site bundles Mantine only if the theme or the project uses it.
 
 You don't copy the library to change it. A definition in your project's `components/` with the
 same `name:` replaces the theme's definition of that tag, and a `snippets/<Name>.jsx` replaces
@@ -73,12 +74,12 @@ an island declares so aardvark can read its props: [Theme component library](/th
 
 - **`themes/vark/default.html`** — the page layout, rendered by the same `{% raw %}{% %}{% endraw %}`
   engine as your content. It places the header, sidebar nav, content slot, TOC,
-  and the "Was this page helpful?" widget. **Every theme must provide a `default.html`**
+  and the "Was this page helpful?" widget. **Every theme but `vark` must provide a `default.html`**
   — it's the layout used for any page that doesn't pick another.
 - **`themes/vark/theme.scss`** — the color system and chrome styles. The `$`-variables at the
   top are the single source of truth for every color (light + dark); compiled to
   `/_aardvark/theme-<sha>.css` at build time. See [Colors](#colors). In source
-  templates, keep writing `/_aardvark/theme.css`; Aardvark rewrites it during the build.
+  templates, keep writing `/_aardvark/theme.css`; aardvark rewrites it during the build.
 - **`themes/vark/color-scheme.js`** — light/dark handling (see [Light & dark mode](/theming/dark-mode/)).
 - **`themes/vark/components/`** — the theme's built-in components, such as
   `{% raw %}{% callout %}{% endraw %}` and `{% raw %}{% button %}{% endraw %}`: one `.md`
@@ -87,6 +88,10 @@ an island declares so aardvark can read its props: [Theme component library](/th
   packaged one is layered under yours, and a definition you add there replaces the packaged one
   for the same tag (see
   [Layers and `theme.yaml`](/theming/component-library/#layers-and-themeyaml)).
+- **`themes/vark/islands/`** — your own versions of the theme's React components, and not copied by
+  `vark new` either. To edit a piece of the site chrome, such as the search box or the reader
+  assistant, run `vark eject Search`: it copies the piece here (see
+  [Replacing the site chrome](/theming/component-library/#replacing-the-site-chrome)).
 - **`themes/vark/theme.yaml`** — optional, and not copied by `vark new`. It is merged over the
   packaged theme's own `theme.yaml` (see
   [Layers and `theme.yaml`](/theming/component-library/#layers-and-themeyaml)), for
@@ -115,7 +120,7 @@ theme:
 To ship your own theme, drop its folder at `themes/<name>/` in your project (it must
 contain a `default.html`) and point `theme.name` at it. Its top-level templates and assets come
 from that folder whole, so it holds every one its layout uses (copying `themes/vark/` is the
-usual start); what it builds on is vark's components, islands and component libraries (see
+[usual start](#starting-a-theme-of-your-own)); what it builds on is vark's components, islands and component libraries (see
 [Building on another theme](/theming/component-library/#building-on-another-theme)). A
 project-local `themes/<name>/` wins over a bundled theme of the same name; an unknown name warns
 and falls back to `vark`, so a typo never breaks the build. Per-file `templates/` overrides still
@@ -165,8 +170,16 @@ addition to the usual `data`/`site`/`config`/`page`):
 | `not_found_html` | The 404 page's "Were you looking for…" search suggestions island; `""` on every other page (see below) |
 | `title` | The page title, as plain text: print it with `escape(title)` |
 | `nav_html` | The page's isolated left nav, built from front-matter menus |
-| `breadcrumbs_html` | The breadcrumb trail (a Mantine island), or `""` |
-| `toc_html` | The on-this-page table of contents |
+| `breadcrumbs_html` | The breadcrumb trail (an island), or `""` |
+| `toc_html` | The on-this-page table of contents: the page's second and third-level headings |
+| `headings` / `render_toc(headings)` | The page's headings of the first four levels, each with its `level`, `text` and `slug` (its id), read as `heading.level`. `render_toc` draws a list as `toc_html` is drawn, from the second and third-level headings of those you hand it |
+| `render_nav(items, page_url)` | Draws a menu of your own as `nav_html` is drawn, from a list of entries with a `label`, a `link` and, for a section, its `items` |
+| `page_actions_html` | The **Edit this page**, **Report an issue** and **Ask a question** links (`""` when off) |
+| `markdown_menu_html` | The **View in Markdown** button and its menu (`""` when off) |
+| `version_banner_html` | The notice on a page of an older version, `""` on every other |
+| `languages` / `versions` | This page in each of the site's languages and versions, for the layout to draw a picker from: lists whose entries have a `label`, a `url` and `selected`. `languages` has one entry on a site in one language, and `versions` is empty on a page without versions. The `url` has your `basePath` already, for the `value` of an `<option>`, as in vark. aardvark adds it to every `href`, so a link takes `choice['url'].removeprefix(config.base_path)` |
+| `versions_enabled` / `current_version` / `version_label` | Whether the site has [versions](/versioning/), and the id and the label of the one this page is in, `""` on a page without versions |
+| `last_modified_iso` / `published_iso` | The day the page last changed, as `YYYY-MM-DD`, from `lastmod` in its front matter or its last git commit, and the day an article of a [taxonomy](/components/extras/taxonomy/) was published, where its byline in `content` lacks it. Each is `""` when there is none, and on a page with `lastModified: false`; so is the first when both are the same day |
 | `page_url` | The current page's URL |
 | `full_title` | The complete `<title>` text, the page title and the site's name, as plain text: print it with `escape(full_title)` |
 | `seo_head` | The canonical, robots, Open Graph / Twitter, hreflang, and JSON-LD tags |
@@ -176,12 +189,67 @@ addition to the usual `data`/`site`/`config`/`page`):
 | `lang` | The page's language code |
 | `brand_html` / `tabs_html` | The header brand and the horizontal tab bar |
 | `top_buttons_html` / `search_html` | The header call-to-action buttons and the search box |
+| `ai_assistant_html` / `survey_html` | The reader assistant and the survey card (`""` when off) |
+| `taxonomy_cloud_html` | A taxonomy's tag cloud on a page that shows one, `""` on every other |
+| `page_feedback` | Whether the page has the "Was this page helpful?" rating, which the layout mounts itself, as vark's does |
+| `ai_assistant_on` / `ai_config_url` | Whether the reader assistant is on, and the address of its settings. The rating reaches your [dashboard](/analytics/#ratings-in-the-aardvark-cloud-dashboard) when the layout passes it these as `aiEnabled` and `configUrl`, as vark's does |
 | `footer_html` / `powered_by_html` | The site-wide footer and the Powered-by line (`""` when off) |
 | `banner_html` / `banner_id` | The announcement banner and its id (`""` when there is none) |
 | `css_files` / `js_files` | Your root CSS/JS assets, already rewritten to fingerprinted build URLs |
 | `head_extra` / `body_extra` | Integration + islands tags |
+| `table_attrs` | The attributes that switch the [sorting or filtering](/authoring/tables/#turning-sorting-or-filtering-off) of tables off, for the element that holds `content`, as vark's `tables.js` reads them (`""` when both are on) |
+| `page_has_twoslash` / `hovercards_enabled` / `glossary_enabled` | Whether the page has a [Twoslash](/authoring/twoslash/) code block, and whether the site has previews on its links and [cards on its terms](/definitions/#reader-facing-hover-cards). vark's layout loads `twoslash.css`, `hovercard.js` and `glossary.js` by them |
 | `t(key)` / `escape(s)` | Translate a UI string into the page's language; escape plain text for use in HTML, in an attribute or between tags |
 | `asset(path)` | Resolve a stable path (`/_aardvark/theme.css`, `/img/logo.svg`) to its fingerprinted build URL |
+
+`powered_by_html`, and `brand_html` on a site with a logo, hold a light image and
+a dark one, and the theme's stylesheet hides the one that doesn't suit the page's
+color scheme. The classes to do it by are `aardvark-powered-by-light` and
+`aardvark-powered-by-dark`, and `aardvark-logo-light` and `aardvark-logo-dark`.
+
+aardvark goes by three names in the page around them, all of which vark has:
+
+- the class `aardvark-content`, on the element that holds `content`. The colors of the page's code
+  and [Content Reach](/content-reach/) depend on it.
+- an element out of sight with the id `aardvark-live`, `role="status"` and `aria-live="polite"`,
+  where a copied code block is announced to screen readers.
+- `data-aardvark-platform="mac"` on `<html>`, set by a script in the `<head>` for a reader on a Mac.
+  The search box and the reader assistant's button then show <kbd>⌘</kbd> for their shortcut.
+  Without it they show <kbd>Ctrl</kbd>, which works there too.
+
+Apart from the [site chrome](/theming/component-library/#replacing-the-site-chrome), the HTML in these
+variables has classes to style it by and no look of its own. Four things in it are easy to miss.
+
+**Pictures** come at their own size, or as wide as the page allows, until a rule gives them another,
+such as `1em` for an icon: the one after each heading (`.aardvark-heading-anchor svg`), those in
+`nav_html` and `tabs_html` (`.aardvark-nav-icon svg` and `img.aardvark-nav-icon`), in `page_actions_html` (`.aardvark-page-action-icon`)
+and in `markdown_menu_html` (`.aardvark-md-menu-icon`), the logo in `brand_html` (`.aardvark-logo`), and in
+`content` the icon in the header of a code block (`.aardvark-icon`) and the picture of an article's author
+(`.aardvark-byline-avatar`).
+
+**Lines of code** in a block with a title, line numbers, a highlight or a diff have no line break between
+them, and run together until each is a block: `.aardvark-code-line { display: block; }`. An empty one keeps its
+height with `.aardvark-code-line:empty::after { content: "\00a0"; }`.
+
+**Text for screen readers alone**, such as the word after a count in `nav_html`, has the class
+`aardvark-visually-hidden`, and the stylesheet takes it out of sight.
+
+**Four buttons** do nothing until the theme has a copy of vark's script for them, the layout loads it,
+and the stylesheet hides (`display: none`) what the button opens or closes:
+
+| Button | Script | What to hide |
+| --- | --- | --- |
+| `.aardvark-nav-toggle`, beside a section in `nav_html` | `nav.js`. It looks for `nav_html` in an element with the class `aardvark-sidebar` | `.aardvark-nav-branch:not(.aardvark-open) > .aardvark-nav-subtree-wrap` |
+| `.aardvark-tab-trigger`, a tab with `items:` in `tabs_html` | `tabs.js` | `.aardvark-tab-menu:not(.aardvark-open) > .aardvark-tab-dropdown` |
+| `.aardvark-md-menu-toggle`, in `markdown_menu_html` | `md-menu.js` | `.aardvark-md-menu:not(.aardvark-open) > .aardvark-md-menu-dropdown` |
+| `.aardvark-banner-close`, in `banner_html` | `banner.js`, loaded in the `<head>`. It reads `data-aardvark-banner` on `<html>`, which holds `banner_id` | `[data-aardvark-banner-hidden] .aardvark-banner` |
+
+The arrow on each of the first three is an empty element for the stylesheet to draw
+(`.aardvark-nav-caret` and `.aardvark-tab-caret`). In a theme without the script, what the button opens
+or closes stays in view, and the stylesheet hides the button instead. A tab's button holds the tab's
+name, so it stays: without `tabs.js`, open and close it from the layout, as the [small
+theme](#starting-a-theme-of-your-own) does. A theme without `md-menu.js` leaves `markdown_menu_html`
+out: some buttons in the menu need that script too.
 
 Because it's the same engine, you can use Python, `component(...)`, and
 `asset(path)` in the layout too — e.g. embed a Mantine component in the header
@@ -193,6 +261,54 @@ everywhere — but a **fully custom `default.html` must include the
 `{% raw %}{% not_found_html %}{% endraw %}` slot** to get the search-powered 404 suggestions (see
 [Search → 404 suggestions](/search/#404-suggestions)). Omitting it degrades gracefully: the 404 page
 still shows your static `404.md`, just without the "Were you looking for…" island.
+
+## Starting a theme of your own
+
+**From vark.** Copy the folder and select the copy. The site looks the same, with everything vark
+has, and every file in the copy is yours to change:
+
+```bash
+cp -R themes/vark themes/brand
+```
+
+In `aardvark.config.yaml`:
+
+```yaml
+theme:
+  name: brand
+```
+
+`vark new` puts `themes/vark/` in a new site; for a site without one, take it from a new site.
+
+**From a small theme.** To design the pages yourself, put these three files in `themes/brand/`
+instead, and select it the same way. They make a plain page with the site chrome in place, light or
+dark as the reader's system is. The theme builds on nothing, so it has no Mantine and none of vark's
+tags, such as `{% raw %}{% callout %}{% endraw %}`: define the ones your pages use in its
+`components/` (see [Custom components](/authoring/custom-components/)). To keep vark's, start from
+vark, whose `theme.scss` holds much of their look.
+
+A tag the theme doesn't define stops the build. The home page of a new site has vark's `callout`,
+Mantine's `Button` and a snippet built on that, `Counter`, so take the three out of it first.
+
+The settings:
+
+```yaml src="_starter/theme.yaml" title="themes/brand/theme.yaml"
+```
+
+The layout:
+
+```html src="_starter/default.html" title="themes/brand/default.html" lines expandable
+```
+
+The stylesheet:
+
+```scss src="_starter/theme.scss" title="themes/brand/theme.scss" lines expandable
+```
+
+It leaves out what vark does with a script (opening and closing parts of the menu, the light and dark
+button, the copy button on code, sorting tables, drawing diagrams) and the **View in Markdown** menu, the pickers for
+languages and versions, and the page's dates. For any of these, take the script and its lines from
+vark's `default.html` and `theme.scss`.
 
 ## Nav
 
@@ -208,9 +324,8 @@ including sections that assemble themselves from folders.
 ## Breadcrumbs
 
 Every page (except the home page) gets a breadcrumb trail at the top of the
-content, rendered with Mantine's
-[Breadcrumbs](https://mantine.dev/core/breadcrumbs/) component. The trail is
-**menu-based**, not URL-based: Aardvark finds the page in its tab's sidebar tree and
+content. The trail is
+**menu-based**, not URL-based: aardvark finds the page in its tab's sidebar tree and
 reads *tab → section → ancestors → page*. It leads with the page's owning tab, then
 the `heading:` divider that groups the page (if there is one), then each ancestor
 branch, then the page itself — on this site the Installation page shows
@@ -428,7 +543,7 @@ The recognized token names are `comment`, `keyword`, `constant`, `string`, `numb
 ### Code block labels
 
 Tag each fenced block with its language so it highlights correctly — `python`, `yaml`,
-`bash`, `json`, and so on. Aardvark template examples have a dedicated `aardvark` label
+`bash`, `json`, and so on. aardvark template examples have a dedicated `aardvark` label
 that colors the `{% raw %}{% %}{% endraw %}` directives — tag and attribute names and their
 values — and renders the surrounding Markdown body.
 

@@ -5,8 +5,9 @@
 } */
 import { forwardRef, useMemo } from 'react';
 import { Anchor, Badge, Group, Stack, Text, Timeline, Title } from '@mantine/core';
-import { collectTags, filterByActiveTags, TagBadge, TagCloudBox, useSyncedTagFilter } from '@aardvark/islands/tag-cloud';
+import { collectTags, filterByActiveTags, useSyncedTagFilter } from '@aardvark/islands/tag-cloud';
 import { FeedIcon } from './_feedIcon';
+import { TagBadge, TagCloudBox } from './_tagCloud';
 import { sanitizeHref } from '@aardvark/islands/safe-href';
 // The English default of each label prop, from _ui_strings.json beside this file (named, so a
 // bundle carries only the tables its islands use). The build localizes every label from the same

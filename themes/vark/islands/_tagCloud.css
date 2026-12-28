@@ -1,0 +1,8 @@
+/* The trailing per-tag count TagBadge (_tagCloud.jsx) renders inside a badge when it is given
+   `count`. Opacity, not a fixed color: the badge variant owns the text color in both schemes. In
+   Mantine's badge alone: a page can also have aardvark's own TagBadge, whose count has the class too. */
+:where(.mantine-Badge-root) .aardvark-tagcloud-count {
+  margin-left: 0.35em;
+  font-size: 0.85em;
+  opacity: 0.7;
+}

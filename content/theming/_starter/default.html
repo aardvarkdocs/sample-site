@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="{% lang %}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% escape(full_title) %}</title>
+  {% seo_head %}
+  {% base_script %}
+  <script>
+    if (/Mac|iPhone|iPad|iPod/.test(navigator.userAgent)) document.documentElement.dataset.aardvarkPlatform = 'mac';
+  </script>
+  <link rel="stylesheet" href="{% asset('/_aardvark/theme.css') %}" />
+  {% theme_style %}
+  {%
+  for href in css_files:
+      page.print('<link rel="stylesheet" href="' + href + '">')
+  %}
+  {% head_extra %}
+</head>
+<body>
+  <a class="skip-link" href="#aardvark-main">{% escape(t("Skip to main content")) %}</a>
+  {% banner_html %}
+  {% version_banner_html %}
+  <header class="site-header">
+    {% brand_html %}
+    {% search_html %}
+    {% ai_assistant_html %}
+    {% top_buttons_html %}
+  </header>
+  {% tabs_html %}
+  <script>
+    // A tab with entries opens and closes. The current page's is open.
+    for (const tab of document.querySelectorAll('.aardvark-tab-trigger')) {
+      const show = (open) => {
+        tab.setAttribute('aria-expanded', open);
+        tab.nextElementSibling.hidden = !open;
+      };
+      tab.addEventListener('click', () => show(tab.nextElementSibling.hidden));
+      show(tab.closest('.aardvark-active') !== null);
+    }
+  </script>
+  <div class="site-columns">
+    <nav class="site-menu" aria-label="{% escape(t('Documentation')) %}">{% nav_html %}</nav>
+    <main id="aardvark-main" tabindex="-1">
+      {% ('<nav aria-label="' + escape(t('Breadcrumb')) + '">' + breadcrumbs_html + '</nav>') if breadcrumbs_html else '' %}
+      <article class="aardvark-content"{% table_attrs %}>{% not_found_html %}{% content %}</article>
+      {%
+      if page_feedback:
+          page.print(component('PageFeedback',
+              question=t("Was this page helpful?"),
+              thanks=t("Thanks for your feedback!"),
+              commentLabel=t("Tell us more (optional)"),
+              commentNotice=t("Please don't include personal information."),
+              commentPlaceholder=t("What worked, what didn't?"),
+              submitLabel=t("Submit"),
+              commentThanks=t("Thanks for the details!"),
+              aiEnabled=ai_assistant_on,
+              configUrl=ai_config_url))
+      %}
+      {% survey_html %}
+    </main>
+    <div class="site-rail">
+      {% page_actions_html %}
+      {% ('<nav aria-label="' + escape(t("On this page")) + '"><strong>' + escape(t("On this page")) + '</strong>' + toc_html + '</nav>') if toc_html else '' %}
+      {% taxonomy_cloud_html %}
+    </div>
+  </div>
+  {% footer_html %}
+  {% powered_by_html %}
+  <div id="aardvark-live" class="aardvark-visually-hidden" role="status" aria-live="polite"></div>
+  {%
+  for src in js_files:
+      page.print('<script src="' + src + '" defer></script>')
+  %}
+  {% body_extra %}
+</body>
+</html>

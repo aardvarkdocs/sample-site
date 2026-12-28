@@ -66,8 +66,9 @@ The chrome and the interactive components are fully keyboard-operable:
 | Section tab menu (header) | <kbd>Esc</kbd> | Close the dropdown and return focus to its button |
 | Anywhere | <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>K</kbd> · <kbd>/</kbd> | Open the search dialog (<kbd>/</kbd> is ignored while you're typing in a field) |
 | Search dialog | type · <kbd>↑</kbd> / <kbd>↓</kbd> · <kbd>Enter</kbd> · <kbd>Esc</kbd> | Search the index, move through visible results, open the focused result, or close the dialog |
-| Search path filter | <kbd>Tab</kbd> · type · <kbd>Enter</kbd> / <kbd>Space</kbd> · <kbd>Backspace</kbd> · <kbd>Esc</kbd> | Reach the path filter, search path options, select or deselect paths, remove a selected path, or close the dropdown |
+| Search path filter | <kbd>Tab</kbd> · type · <kbd>↓</kbd>, <kbd>Enter</kbd> · <kbd>Backspace</kbd> · <kbd>Esc</kbd> | Reach the path filter, narrow its list of folders, select the highlighted one, remove the last one selected, or close the list |
 | Search exact matches | <kbd>Tab</kbd> · <kbd>Space</kbd> | Toggle exact matching; focus the help icon to read what changes |
+| Search result pages | <kbd>Tab</kbd> · <kbd>Enter</kbd> / <kbd>Space</kbd> | Go to that page of results |
 | Table column header | <kbd>Enter</kbd> / <kbd>Space</kbd> | Sort by that column |
 | Table filter box | type to filter · <kbd>Esc</kbd> | Show only matching rows (live), or clear and dismiss the filter |
 | Tabbed content | <kbd>←</kbd> <kbd>→</kbd> <kbd>Home</kbd> <kbd>End</kbd> | Move between / jump to first or last tab |
@@ -78,14 +79,32 @@ The chrome and the interactive components are fully keyboard-operable:
 | Zoomable image | <kbd>Enter</kbd> / <kbd>Space</kbd> · <kbd>Esc</kbd> | Open the lightbox · close it |
 | Glossary term (dotted underline) | <kbd>Tab</kbd> · <kbd>Esc</kbd> | Focus the term to show its definition card · close the card |
 | Twoslash token (typed code) | <kbd>Tab</kbd> | Focus a token in a [Twoslash](/authoring/twoslash/) code block to reveal its inferred type; <kbd>Tab</kbd> away to hide |
-| "Was this page helpful?" stars | <kbd>←</kbd> / <kbd>→</kbd> | Change the rating |
-| Reader survey card (if enabled) | <kbd>Tab</kbd> · arrows · <kbd>Enter</kbd> / <kbd>Space</kbd> | Tab between the answers and **Submit**; arrows move within a choice group or the rating; <kbd>Enter</kbd> / <kbd>Space</kbd> selects or submits |
+| "Was this page helpful?" stars | <kbd>←</kbd> / <kbd>→</kbd> · <kbd>Enter</kbd> / <kbd>Space</kbd> | Move between the stars · record the rating |
+| Reader survey card (if enabled) | <kbd>Tab</kbd> · arrows · <kbd>Enter</kbd> / <kbd>Space</kbd> | Tab between the answers and **Submit**; arrows pick a single choice or move between the stars; <kbd>Space</kbd> checks a box; <kbd>Enter</kbd> / <kbd>Space</kbd> sets the rating or submits |
+| Reader survey — next question | <kbd>Tab</kbd> | Go to its first answer: the question takes the focus as it changes |
 | "Ask AI" — open the panel (if enabled) | <kbd>Enter</kbd> / <kbd>Space</kbd> · <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>I</kbd> · <kbd>Esc</kbd> | Open the chat from the header trigger, the bottom ask bar, or a page's **Ask a question** action; <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>I</kbd> toggles it · <kbd>Esc</kbd> closes |
 | "Ask AI" — bottom ask bar | type, then <kbd>Enter</kbd> | Ask from the bar pinned to the bottom of every page; it opens the panel and sends (shown only while the panel is closed) |
 | "Ask AI" — from search results | <kbd>↑</kbd> to the top row · <kbd>Enter</kbd> | The **Ask AI** option above the search matches opens the panel and asks your typed query |
-| "Ask AI" — new chat | <kbd>Enter</kbd> / <kbd>Space</kbd> | The refresh button confirms before clearing the conversation |
+| "Ask AI" — new chat | <kbd>Enter</kbd> / <kbd>Space</kbd> · <kbd>Esc</kbd> | The refresh button confirms before clearing the conversation · drop that question, leaving the conversation and the panel open |
+| Search dialog over the open "Ask AI" panel | <kbd>Esc</kbd> | Close the dialog and leave the panel open |
+| While the search dialog is open | <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>K</kbd> · <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>I</kbd> | Open nothing until that is closed |
+| "Ask AI" conversation | <kbd>Tab</kbd> · <kbd>↑</kbd> / <kbd>↓</kbd>, <kbd>Page Up</kbd> / <kbd>Page Down</kbd> | Focus the conversation · scroll it |
+| "Ask AI" — while the panel covers the page | <kbd>Tab</kbd> | Stay in the panel, going from its last control to its first |
 | "Ask AI" answer feedback | <kbd>Enter</kbd> / <kbd>Space</kbd> | Rate an answer with the thumbs-up / thumbs-down buttons |
 | Language selector · theme toggle | the control's native keys | Switch language · light/dark |
+
+The table describes the packaged `vark`. aardvark's own
+[site chrome](/theming/component-library/#replacing-the-site-chrome), which a theme built on nothing has for
+each piece it doesn't ship, takes the same keys but for these:
+
+| Where | Keys | Action |
+|-------|------|--------|
+| Search dialog | <kbd>Tab</kbd> · <kbd>Enter</kbd> / <kbd>Space</kbd> | Reach the close button beside the text box · close the dialog |
+| Search path filter | <kbd>Tab</kbd> · <kbd>Enter</kbd> / <kbd>Space</kbd> · <kbd>Tab</kbd>, <kbd>Space</kbd> · <kbd>Esc</kbd> | Reach the path filter, open or close its list of folders, move through them and select or deselect one, or close the list |
+| Search exact matches help | <kbd>Tab</kbd> · <kbd>Esc</kbd> | Show the explanation · hide it and leave the dialog open |
+| Search result pages, in a low window | <kbd>Enter</kbd> / <kbd>Space</kbd> | Go to that page of results, and on in the text box, since the page numbers scroll out of view |
+| Reader survey stars | <kbd>←</kbd> / <kbd>→</kbd> | Move between the stars and set the rating; <kbd>←</kbd> from the first takes it back |
+| While the new-chat question is open | <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>K</kbd> · <kbd>/</kbd> · <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>I</kbd> | Open nothing until that is closed |
 
 > **Search shortcuts:** the built-in [search](/search/) dialog opens from anywhere with
 > <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>K</kbd> or <kbd>/</kbd>. The
@@ -95,8 +114,9 @@ The chrome and the interactive components are fully keyboard-operable:
 
 > **Ask AI assistant:** when the AI assistant is enabled, the chat panel is a *non-modal* dialog
 > (`role="dialog"`, `aria-modal="false"`, an accessible name) — it deliberately does **not** trap
-> focus, so the rest of the page stays operable behind it. <kbd>Esc</kbd> closes it; the thumbs-up/down
-> feedback controls are labelled buttons. You can open it from the header trigger, the
+> focus, so the rest of the page stays operable behind it. Only while it covers the page, on a narrow
+> window or in full screen, does <kbd>Tab</kbd> stay inside. <kbd>Esc</kbd> closes the panel; the
+> thumbs-up/down feedback controls are labelled buttons. You can open it from the header trigger, the
 > <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>I</kbd> shortcut, a labelled **ask bar** fixed to the bottom of
 > every page (a standard text field with a visible focus ring, shown only while the panel is closed so
 > the two never overlap), or a page's **Ask a question** action — and the **Ask AI** row at the top of
@@ -104,9 +124,10 @@ The chrome and the interactive components are fully keyboard-operable:
 > tab as you move between pages, and the panel's **New chat** button asks to confirm before clearing it.
 
 > **Reader survey:** when a [survey](/survey/) is enabled, the prompt is an inline card at the end of the
-> page — not a modal, so it never traps focus. Every control is a standard, labelled Mantine input (radios,
-> checkboxes, a star rating, or a text box) plus a **Submit** button. As a multi-question survey advances, the new question is announced via an
-> `aria-live="polite"` region, and the completion thank-you is announced the same way.
+> page — not a modal, so it never traps focus. Every control is a standard, labelled input (radios,
+> checkboxes, a star rating, or a text box) plus a **Submit** button. As a multi-question survey advances,
+> the new question is announced via an `aria-live="polite"` region, and the completion thank-you is
+> announced the same way.
 
 > **API reference:** the operation list lives in the documentation sidebar as standard links
 > (<kbd>Tab</kbd> to reach, <kbd>Enter</kbd> to jump); the in-view operation is highlighted there as
@@ -127,8 +148,10 @@ Aardvark: warning — color contrast below WCAG AA:
   (a darker/lighter shade per scheme), or set a11y.contrast: false to silence this.
 ```
 
-It checks ten pairs: body text, secondary text, links, the active navigation item, text on
-cards, on code blocks and on inline code, table body rows and row hover, and the table header. Because each scheme has its own background, pick a
+It checks fourteen pairs: body text, secondary text, links, the active navigation item, text and
+links on cards and on the hover fill (`--aardvark-hover`), white text on the solid accent
+(`--aardvark-accent-solid`), text on code blocks and on inline code, table body rows and row hover,
+and the table header. Because each scheme has its own background, pick a
 `$primary` (and the other variables) that reads well on **both** — that's why this site uses a
 lighter primary in dark mode than in light. Tune the check in `aardvark.config.yaml`:
 
@@ -141,10 +164,21 @@ a11y:
 
 The audit runs against your theme's actual palette every build, read as the page applies it: a
 later `:root` block overrides an earlier one, and a color your dark block leaves out keeps its
-light value in dark mode. Rules inside `@media`, such as print styles, aren't checked, and neither
-are colors you set outside the theme's stylesheet, such as in a root `custom.css`. The shipped
-default palette is already AA-clean, so a stock site stays quiet; a custom `theme.scss` that dips
-below the ratio gets a warning.
+light value in dark mode. A theme can style each scheme twice, for readers who follow their system
+(`@media (prefers-color-scheme: dark)`) and for those who picked one, so it checks what each of
+them sees, on a light and on a dark system. A pair with the same weak colors in both modes is one line
+that starts with `light and dark`. Other rules inside `@media`, such as print styles, aren't
+checked, and neither are colors you set outside the theme's stylesheet, such as in a root
+`custom.css`. The shipped default palette is already AA-clean, so a stock site stays quiet; a custom
+`theme.scss` that dips below the ratio gets a warning.
+
+The audit reads colors from the `--aardvark-*` custom properties alone. If a theme sets no
+`--aardvark-bg` or `--aardvark-fg`, the audit takes the browser's own page or text color for the
+page's `color-scheme`, or Mantine's where Mantine's stylesheet colors the page. So if a rule of yours
+paints the page without them, such as `body { background: #111; }`, set `--aardvark-bg` to that color as
+well. Set both, for each scheme, if the audit warns of your light colors on Mantine's dark page and your own
+`color-scheme.js` never shows them together: it doesn't guess what that script does for readers who follow
+their system.
 
 ## Writing accessible content
 

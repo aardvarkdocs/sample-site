@@ -73,7 +73,7 @@ cd my-docs
 Cette commande crée un projet avec deux pages de démarrage (`content/index.md` et
 `content/quickstart.md`), un fichier de données d'exemple (`data/products.yaml`),
 le thème par défaut modifiable dans `themes/vark/`, un exemple de composant
-(`snippets/Callout.jsx`), un `custom.css` à la racine, un `package.json` pour les
+(`snippets/Counter.jsx`), un `custom.css` à la racine, un `package.json` pour les
 îlots et un `.gitignore` qui exclut déjà `build/`, `node_modules/`,
 `.aardvark-cache/` et `.env`.
 
