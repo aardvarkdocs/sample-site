@@ -37,8 +37,12 @@ the extension-less well-known documents — the [OAuth/OIDC discovery](/agent-di
 on every site, and the [Web Bot Auth](/web-bot-auth/) key directory when you've enabled it —
 which a generic static resolver would mistake for HTML pages.
 
-[Redirects](/deployment/#redirects) work much as they do on Cloudflare. The main
-differences: a redirect drops the query string (`?utm_source=…`), a rule forced with
+A page's URL without its trailing slash, such as `/guide`, redirects to `/guide/` with a `307`,
+and keeps its query string (`?utm_source=…`). Cloudflare redirects it too. The page's relative links
+work only from there.
+
+[Redirect rules](/deployment/#redirects) work much as they do on Cloudflare. The main
+differences: a rule drops the query string, a rule forced with
 Netlify's `!` still applies, and a `200` rewrite or a rule with CDN-only conditions is
 skipped.
 

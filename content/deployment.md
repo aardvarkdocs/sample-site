@@ -72,8 +72,7 @@ a `redirects:` rule has to go in the host's own redirect settings, if it has any
 
 On Cloudflare and `vark serve`, the trailing slash of an old path matters. An alias for `/old/` still
 works at `/old`, thanks to its stub page. A `redirects:` rule for `/old/` doesn't, so add a second one
-for `/old`. On `vark serve`, write an alias that ends in a version without the slash: `/docs/v1.2` also
-works at `/docs/v1.2/`, but not the other way round. Netlify ignores the trailing slash.
+for `/old`. Netlify ignores the trailing slash.
 
 Three settings change this:
 
@@ -85,8 +84,7 @@ Three settings change this:
   read `_redirects`, the old URLs are then 404s. On Cloudflare and `vark serve`, an alias for `/old/`
   then stops working at `/old`, so list both.
 - `aliases: { redirectsFile: false }` adds no lines to `_redirects`. An alias then gets its stub page
-  on every host, and `redirects:` rules do nothing. On `vark serve`, an alias that ends in a version
-  then works only with the slash, as `/docs/v1.2/`.
+  on every host, and `redirects:` rules do nothing.
 
 ## Publishing under a subpath
 
