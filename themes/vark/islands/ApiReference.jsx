@@ -243,7 +243,8 @@ function typeLabel(spec, schema) {
     // named fields (implicit object). Avoids a misleading `array<object>` for an items-less/typeless array.
     return `array<${schemaDefinitelyImpossible(spec, item) ? 'never' : (item.type || (namesFields(item) ? 'object' : 'any'))}>`;
   }
-  let label = Array.isArray(s.type) ? s.type.join(' | ') : (s.type || (namesFields(s) ? 'object' : ''));
+  let label = Array.isArray(s.type) ? s.type.join(' | ')
+    : (s.type || (namesFields(s) ? 'object' : unionTypes(spec, s).join(' | ')));
   if (Array.isArray(s.enum) && s.enum.length) {
     const choices = s.enum.map(jsonScalarLabel).join(' | ');
     label = label ? `${label} (${choices})` : choices;
@@ -381,12 +382,15 @@ function intersectTypes(a, b) {
   return JSON_TYPE_ORDER.filter((type) => out.has(type));
 }
 
+function jsonType(value) {
+  if (value === null) return 'null';
+  if (Array.isArray(value)) return 'array';
+  return Number.isInteger(value) ? 'integer' : typeof value;
+}
+
 function valueMatchesTypes(value, types) {
   if (!types) return true;
-  const kind = value === null ? 'null'
-    : Array.isArray(value) ? 'array'
-      : (typeof value === 'number' && Number.isInteger(value)) ? 'integer'
-        : typeof value;
+  const kind = jsonType(value);
   return types.includes(kind) || (kind === 'integer' && types.includes('number'));
 }
 
@@ -1164,6 +1168,16 @@ function usableUnionBranches(spec, schema) {
     }));
 }
 
+// Every JSON type a value of a union may have, or none if a branch does not say.
+function unionTypes(spec, schema) {
+  const types = usableUnionBranches(spec, schema)
+    .map(({ schema: branch }) => branch)
+    .filter((branch) => !schemaDefinitelyImpossible(spec, branch))
+    .map((branch) => effectiveSchemaTypes(branch)
+      || (namesFields(branch) ? ['object'] : (enumConstraint(branch) || []).map(jsonType)));
+  return types.every((names) => names.length) ? schemaTypes(types.flat()) : [];
+}
+
 /**
  * A very common JSON-Schema idiom writes oneOf/anyOf branches as CONSTRAINTS over ONE shape rather
  * than as a union of shapes:
@@ -1619,11 +1633,11 @@ function responseExample(spec, op, code, resp, synthesisSchema, validationSchema
       return { value: parsed, text };
     }
   }
-  // Final fallback: SYNTHESIZE a representative example from the response schema. The source-extracted
-  // success (2xx) bodies document a SHAPE but carry no literal example to lift (the handler builds the body
-  // dynamically), so without this a 200 would render nothing — only the errors (which carry extracted example
-  // bodies) would show. A real-shaped synthesized body means the success response IS shown, and because the
-  // rail/docs default to the first 2xx WITH an example, it also becomes the default.
+  // Final fallback: SYNTHESIZE a representative example from the response schema. A spec's success (2xx)
+  // response often documents a SHAPE but carries no literal example, so without this a 200 would render
+  // nothing — only the errors (which often do carry example bodies) would show. A real-shaped synthesized
+  // body means the success response IS shown, and because the rail/docs default to the first 2xx WITH an
+  // example, it also becomes the default.
   if (media && media.schema !== undefined) {
     // A selected response-variant tab may provide a self-contained branch schema here. It affects
     // only this final synthesized fallback. Authored media/schema/AI examples still win when they fit
@@ -2341,6 +2355,16 @@ function requestBodyVariants(spec, op) {
   return union && union.variants.length > 1 ? union : null;
 }
 
+// How the form edits a body property: as its one JSON type, or as `mixed`, with every type it may hold.
+// `null` does not count as a second type, so a number that can be null keeps its number input.
+function bodyFieldType(spec, schema) {
+  if (typeof schema.type === 'string') return { type: schema.type };
+  const types = effectiveSchemaTypes(schema) || unionTypes(spec, schema);
+  const values = types.filter((type) => type !== 'null');
+  if (values.length > 1) return { type: 'mixed', types };
+  return { type: values[0] || (schema.properties ? 'object' : 'string') };
+}
+
 // The request body schema flattened into editable fields, or null when the body isn't a simple object
 // (then Try-it falls back to a raw-JSON textarea). For a union body, `variantIndex` selects the branch
 // and the fields describe THAT branch: its `required` markers, and the discriminator carrying a `pin`
@@ -2367,7 +2391,7 @@ function bodyFields(spec, op, variantIndex = 0) {
     return {
       name,
       schema: p,
-      type: p.type || (p.properties ? 'object' : 'string'),
+      ...bodyFieldType(spec, p),
       enum: Array.isArray(p.enum) ? p.enum : null,
       required: required.has(name),
       // An OBJECT (not a bare value) so a legitimately falsy literal — `false`, `0`, `""` — still reads
@@ -2396,7 +2420,12 @@ function initialBodyValues(spec, op, variantIndex = 0) {
     if (ex && typeof ex === 'object' && ownValue(ex, f.name) !== undefined) v = ownValue(ex, f.name);
     else if (f.schema.example !== undefined) v = f.schema.example;
     if (v === undefined) return;
-    const prepared = f.type === 'object' || f.type === 'array' ? JSON.stringify(v, null, 2) : v;
+    // A mixed field shows text as it is, unless the form would read that text as another value.
+    const asJson = f.type === 'object' || f.type === 'array'
+      || (f.type === 'mixed' && (typeof v !== 'string' || coercedBodyFieldValue(f, v) !== v));
+    const choice = (f.enum || []).findIndex((item) => canonicalJson(item) === canonicalJson(v));
+    let prepared = asJson ? JSON.stringify(v, null, 2) : v;
+    if (choice >= 0) prepared = choiceTexts(f.enum)[choice];
     // Examples are annotations, not permission to seed a value that provably violates the field.
     // Unknown assertions remain usable; only a definite contradiction is omitted.
     if (schemaMatchStatus(spec, f.schema, coercedBodyFieldValue(f, prepared)) === false) return;
@@ -2405,7 +2434,18 @@ function initialBodyValues(spec, op, variantIndex = 0) {
   return out;
 }
 
+// The values of an enum as the Select shows them, and as the form keeps the chosen one. No two are the
+// same: text that reads like another value is quoted, such as `"1"` beside `1`.
+function choiceTexts(values) {
+  const plain = values.map((value) => (value && typeof value === 'object' ? JSON.stringify(value) : String(value)));
+  return values.map((value, i) => (
+    typeof value === 'string' && plain.some((text, j) => j !== i && text === value) ? JSON.stringify(value) : plain[i]
+  ));
+}
+
 function coercedBodyFieldValue(field, value) {
+  const choice = field.enum ? choiceTexts(field.enum).indexOf(value) : -1;
+  if (choice >= 0) return field.enum[choice];
   if (field.type === 'integer' || field.type === 'number') {
     const number = Number(value);
     return Number.isNaN(number) ? value : number;
@@ -2413,6 +2453,13 @@ function coercedBodyFieldValue(field, value) {
   if (field.type === 'boolean') return value === true || value === 'true';
   if (field.type === 'object' || field.type === 'array') {
     try { return JSON.parse(value); } catch (e) { return value; }
+  }
+  if (field.type === 'mixed') {
+    let parsed;
+    try { parsed = JSON.parse(value); } catch (e) { return value; } // not JSON, so it is plain text
+    // Where text is allowed too, a number that would change on the way, such as a long ID, stays text.
+    if (typeof parsed === 'number' && field.types.includes('string') && String(parsed) !== value.trim()) return value;
+    return valueMatchesTypes(parsed, field.types) ? parsed : value;
   }
   return value;
 }
@@ -2851,7 +2898,7 @@ function CodeSamples({ spec, path, method, op, values, body, bodyIsAuthoritative
 
 // A single request-body field, typed by its schema: a select for enums, a switch
 // for booleans, a number input for numerics, a JSON textarea for nested
-// object/array values, and a plain text input otherwise.
+// object/array values and for a field of several types, and a plain text input otherwise.
 function BodyFieldInput({ field, value, onChange }) {
   const common = {
     label: field.name,
@@ -2870,8 +2917,8 @@ function BodyFieldInput({ field, value, onChange }) {
     return (
       <Select
         {...common}
-        data={field.enum.map((v) => String(v))}
-        value={value === undefined || value === null ? null : String(value)}
+        data={choiceTexts(field.enum)}
+        value={value ?? null}
         onChange={onChange}
         clearable
         placeholder="Select a value"
@@ -2904,7 +2951,7 @@ function BodyFieldInput({ field, value, onChange }) {
       />
     );
   }
-  if (field.type === 'object' || field.type === 'array') {
+  if (field.type === 'object' || field.type === 'array' || field.type === 'mixed') {
     return (
       <Textarea
         {...common}
@@ -2912,7 +2959,7 @@ function BodyFieldInput({ field, value, onChange }) {
         minRows={2}
         value={value || ''}
         onChange={(e) => onChange(e.currentTarget.value)}
-        placeholder={`${field.type} as JSON`}
+        placeholder={`${field.types ? field.types.join(' or ') : field.type} as JSON`}
       />
     );
   }

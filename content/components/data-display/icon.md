@@ -272,7 +272,7 @@ page.print(component('aardvark', 'card', title='Fast builds', icon='bolt', accen
 ## Loading and the CDN
 
 The `{% raw %}{% icon %}{% endraw %}` tag is a Mantine island, so it needs the islands bundle (which this site builds). **Tabler**
-glyphs add one more step: the first time a page uses a Tabler icon, Aardvark fetches its SVG from
+glyphs add one more step: the first time a page uses a Tabler icon, aardvark fetches its SVG from
 a pinned [jsDelivr](https://www.jsdelivr.com/) CDN (`cdn.jsdelivr.net`), caches it per name, and
 injects it inline — only the icons a page actually uses are fetched.
 
@@ -282,13 +282,13 @@ glyph pops in on mount. **Font Awesome, image, and emoji** icons are baked into 
 HTML and show with no JavaScript. So a site that must render icons without JS (or before
 hydration) should prefer Font Awesome or image icons over Tabler.
 
-Navigation `icon:` and `heading-icon:` values are latency-sensitive page chrome, so Aardvark
+Navigation `icon:` and `heading-icon:` values are latency-sensitive page chrome, so aardvark
 special-cases them: their SVGs are baked into the initial HTML and paint immediately — from the
-outline set bundled with Aardvark (so it works even with no local `@tabler/icons` install, e.g. a
-`pip`/binary site), or from the installed package when it matches a pinned `theme.iconVersion`. A
-custom `theme.iconCdn` stays authoritative — navigation keeps its runtime loader and `vark build`
-emits no warning. A pinned `theme.iconVersion` that's neither bundled nor installed also falls back to
-the runtime loader, and there `vark build` warns which glyphs it couldn't bake.
+outline set bundled with aardvark (so it works even when the site has no `node_modules` of its own),
+or from the installed package when it matches a pinned `theme.iconVersion`. A custom `theme.iconCdn`
+stays authoritative — navigation keeps its runtime loader and `vark build` emits no warning. A pinned
+`theme.iconVersion` that's neither bundled nor installed also falls back to the runtime loader, and
+there `vark build` warns which glyphs it couldn't bake.
 
 If your site sets a **Content-Security-Policy**, allow the CDN origin in `connect-src` (the
 fetch). To self-host the icons or pin a different release, set one of these in

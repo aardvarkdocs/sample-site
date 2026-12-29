@@ -3,22 +3,12 @@
   "info": {
     "title": "Aardvark Gateway API",
     "version": "1.0.0",
-    "description": "User-facing HTTP API of the Aardvark cloud gateway — the metered OpenRouter proxy and dashboard backend. Operator-only endpoints (`/admin/*`, `/operator-auth/*`, `/operator-api/*`) and the dashboard / operator SPA shells (`/dashboard*`, `/operator*`) are excluded by design.\n\nThis document is GENERATED from the gateway source: `scripts/gen-openapi.mjs` extracts every route's auth, request fields, query params, response shape, and error codes directly from the handlers, then renders them. Do NOT edit `openapi.json` (or hand-author its structure) — change the code, and regenerate. Only prose lives in `scripts/openapi/descriptions.mjs`."
+    "description": "HTTP API of Aardvark cloud: metered chat completions, reader telemetry, and the dashboard's account, key, team, billing, analytics and GitHub automation endpoints."
   },
   "servers": [
     {
       "url": "https://gateway.aardvarkdocs.com",
       "description": "Aardvark-hosted gateway."
-    },
-    {
-      "url": "https://aardvark-gateway.{subdomain}.workers.dev",
-      "description": "Self-hosted on a workers.dev subdomain.",
-      "variables": {
-        "subdomain": {
-          "default": "your-subdomain",
-          "description": "Your Cloudflare workers.dev subdomain."
-        }
-      }
     }
   ],
   "tags": [
@@ -61,10 +51,6 @@
     {
       "name": "Auth",
       "description": "Magic-link sign-in."
-    },
-    {
-      "name": "Webhooks",
-      "description": "Stripe webhooks."
     },
     {
       "name": "GitHub",
@@ -930,7 +916,6 @@
                   "messages": {
                     "type": "array",
                     "items": {},
-                    "nullable": true,
                     "description": "The running conversation (user/assistant/tool messages). Any client-supplied system message is dropped; tool_calls are filtered to the known tool menu."
                   }
                 },
@@ -1294,7 +1279,7 @@
         ],
         "summary": "Escalate to a human",
         "operationId": "postV1AssistantEscalate",
-        "description": "File a support ticket (a GitHub issue in the operator's repo) with the chat history, attempted actions, and account details, for a human to handle. Per-account rate-limited. Records the escalation and mirrors it to the support list; if GitHub filing is unavailable it still records + mirrors and reports `filed: false`.",
+        "description": "File a support ticket with the chat history, attempted actions, and account details, for a human to handle. Per-account rate-limited. The request is recorded even when no issue could be filed, which `filed: false` reports.",
         "security": [
           {
             "sessionCookie": [],
@@ -1591,7 +1576,7 @@
         ],
         "summary": "Authoring beacon",
         "operationId": "postV1AuthoringTelemetry",
-        "description": "Scaffold ingest for a future authoring client. Public-key authed like the other reader beacons; `event_type` is restricted to letters/digits/'.'/'_'/'-'. Best-effort over the per-account daily cap.",
+        "description": "Records one authoring event. Public-key authed like the other reader beacons; `event_type` is restricted to letters/digits/'.'/'_'/'-'. Best-effort over the per-account daily cap.",
         "security": [
           {
             "publicKey": []
@@ -1716,7 +1701,7 @@
         ],
         "summary": "Resume paid AI after an anomaly pause",
         "operationId": "postV1BillingResumeAi",
-        "description": "Lifts the spend-velocity circuit breaker's pause and prevents the same tripped UTC-day spend bucket from immediately re-triggering it; spend attributed to any other UTC day is evaluated normally. Owner/admin only; the paused state itself is `anomaly_paused` on `GET /v1/usage`.",
+        "description": "Lifts the unusual-spend pause on AI. Owner/admin only; the paused state itself is `anomaly_paused` on `GET /v1/usage`.",
         "security": [
           {
             "sessionCookie": [],
@@ -1841,7 +1826,6 @@
                   "messages": {
                     "type": "array",
                     "items": {},
-                    "nullable": true,
                     "description": "OpenAI-style message array; must include at least one user message."
                   },
                   "tools": {
@@ -1855,7 +1839,14 @@
                     "description": "Server-side plugins, forwarded verbatim."
                   },
                   "tool_choice": {
-                    "type": "object",
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "object"
+                      }
+                    ],
                     "description": "Tool-choice directive, forwarded verbatim."
                   },
                   "max_tokens": {
@@ -1864,8 +1855,17 @@
                     "description": "Max output tokens (clamped to ≥ 1)."
                   },
                   "stop": {
-                    "type": "array",
-                    "items": {},
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    ],
                     "description": "Up to 4 stop sequences (string or array); excess is truncated."
                   },
                   "reasoning": {
@@ -2652,7 +2652,7 @@
         ],
         "summary": "Set digest prefs",
         "operationId": "postV1Digest",
-        "description": "Opt the account owner into (or out of) a weekly/monthly emailed insights digest. Owner only. **Owner only.**",
+        "description": "Opt the account owner into (or out of) a weekly/monthly emailed insights digest. **Owner only.**",
         "security": [
           {
             "sessionCookie": [],
@@ -2680,7 +2680,6 @@
                       "month",
                       "week"
                     ],
-                    "nullable": true,
                     "description": "Digest frequency."
                   }
                 },
@@ -2783,7 +2782,7 @@
         ],
         "summary": "Engagement beacon",
         "operationId": "postV1Engagement",
-        "description": "Public-key beacon (migration 0027): the escalation/contact link was SHOWN under a downvoted answer (`escalation_shown`) or CLICKED (`escalation_click`). Decoupled from the transcript and subject to a per-account daily row cap; drives the dashboard's support-deflection metric.",
+        "description": "Public-key beacon: the escalation/contact link was SHOWN under a downvoted answer (`escalation_shown`) or CLICKED (`escalation_click`). Decoupled from the transcript and subject to a per-account daily row cap; drives the dashboard's support-deflection metric.",
         "security": [
           {
             "publicKey": []
@@ -3247,7 +3246,7 @@
         ],
         "summary": "Feedback summary",
         "operationId": "getV1FeedbackSummary",
-        "description": "One cross-stream snapshot of the account's reader feedback over a recent 30-day window — thumbs, page ratings, survey responses, and conversation sentiment — powering the metric tiles at the top of the dashboard Feedback panel. Each sub-stream degrades to zeros if its backing table isn't present yet.",
+        "description": "One cross-stream snapshot of the account's reader feedback over a recent 30-day window — thumbs, page ratings, survey responses, and conversation sentiment — powering the metric tiles at the top of the dashboard Feedback panel. A stream with no data reports zero counts, and `thumbs.up_rate` is then null.",
         "security": [
           {
             "sessionCookie": [],
@@ -3274,26 +3273,69 @@
                       "description": "Epoch-ms start of the window (`now - 30 days`)."
                     },
                     "ratings": {
-                      "type": "string",
-                      "description": "Page star-rating aggregates over the window; zeros until that stream's table lands."
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "integer",
+                          "description": "Number of ratings."
+                        },
+                        "avg": {
+                          "type": "number",
+                          "description": "Average of the 1–5 star ratings, or 0 when there are none."
+                        }
+                      },
+                      "description": "Page star ratings over the window; zeros when there are none."
                     },
                     "thumbs": {
-                      "type": "array",
-                      "items": {},
-                      "description": "Thumbs-vote totals over the window (always present — the `feedback` table ships on `main`)."
+                      "type": "object",
+                      "properties": {
+                        "up": {
+                          "type": "integer",
+                          "description": "Count of thumbs-up votes."
+                        },
+                        "down": {
+                          "type": "integer",
+                          "description": "Count of thumbs-down votes."
+                        },
+                        "up_rate": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "`up / (up + down)` in `[0,1]`, or null when there are no votes."
+                        }
+                      },
+                      "description": "Thumbs-vote totals over the window."
                     },
                     "surveys": {
-                      "type": "string",
-                      "description": "Structured survey-response aggregates over the window; zeros until that stream's table lands."
+                      "type": "object",
+                      "properties": {
+                        "responses": {
+                          "type": "integer",
+                          "description": "Number of survey responses."
+                        }
+                      },
+                      "description": "Survey responses over the window; zero when there are none."
                     },
                     "sentiment": {
-                      "type": "array",
-                      "items": {},
-                      "description": "Conversation-sentiment distribution over the window; zeros until that stream's table lands."
+                      "type": "object",
+                      "properties": {
+                        "positive": {
+                          "type": "integer",
+                          "description": "Turns with positive sentiment."
+                        },
+                        "negative": {
+                          "type": "integer",
+                          "description": "Turns with negative sentiment."
+                        },
+                        "neutral": {
+                          "type": "integer",
+                          "description": "Turns with neutral sentiment."
+                        }
+                      },
+                      "description": "Reader sentiment over the window, counted by analyzed turn; zeros when there are none."
                     },
                     "recent_activity": {
-                      "type": "string",
-                      "description": "A small recent-activity feed across the streams for the panel header."
+                      "type": "integer",
+                      "description": "Thumbs votes, page ratings and survey responses in the window, added up."
                     }
                   }
                 }
@@ -3478,7 +3520,7 @@
         ],
         "summary": "Configure repo",
         "operationId": "postV1GithubConfigure",
-        "description": "Declarative per-repo automation config: for each capability set whether it's enabled, its schedule (`cron`, floored to at most once per hour), run-on-push, base branch, and project dir. The `styleguide` capability additionally REQUIRES `rulesets`: a non-empty, duplicate-free array of style ruleset ids (see `style_rulesets` on `GET /v1/github/connection`) in precedence order — index 0 wins conflicts; `rulesets` is rejected on every other capability. A pure DB apply — no GitHub writes. Owner only. **Owner only.**",
+        "description": "Declarative per-repo automation config: for each capability set whether it's enabled, its schedule (`cron`, floored to at most once per hour), run-on-push, base branch, and project dir. The `styleguide` capability additionally REQUIRES `rulesets`: a non-empty, duplicate-free array of style ruleset ids (see `style_rulesets` on `GET /v1/github/connection`) in precedence order — index 0 wins conflicts; `rulesets` is rejected on every other capability. Writes nothing to GitHub. **Owner only.**",
         "security": [
           {
             "sessionCookie": [],
@@ -3541,7 +3583,6 @@
                         "capability"
                       ]
                     },
-                    "nullable": true,
                     "description": "Array of per-capability automation configs to apply (last-write-wins per capability). Enabling `styleguide` requires `rulesets` (non-empty, known ids, no duplicates, precedence-ordered)."
                   }
                 },
@@ -3742,7 +3783,7 @@
         ],
         "summary": "Connect a repo",
         "operationId": "postV1GithubConnect",
-        "description": "Mints a single-use install `state` and returns the GitHub App install URL carrying it. The browser follows that URL; GitHub echoes `state` back to the setup callback, which binds the installation to this account. Owner only. **Owner only.**",
+        "description": "Mints a single-use install `state` and returns the GitHub App install URL carrying it. The browser follows that URL; GitHub echoes `state` back to the setup callback, which binds the installation to this account. **Owner only.**",
         "security": [
           {
             "sessionCookie": [],
@@ -3828,7 +3869,7 @@
                 "example": {
                   "error": {
                     "code": "github_unconfigured",
-                    "message": "GITHUB_APP_SLUG is not set, so the install URL can't be built."
+                    "message": "GitHub integration is not configured on this gateway."
                   }
                 }
               }
@@ -3864,7 +3905,7 @@
                   "properties": {
                     "configured": {
                       "type": "boolean",
-                      "description": "Whether the gateway is fully configured for the integration (app creds, slug, webhook secret, OAuth creds)."
+                      "description": "Whether the GitHub integration is fully configured on this gateway."
                     },
                     "app_slug": {
                       "type": "string",
@@ -4075,7 +4116,7 @@
         ],
         "summary": "Disconnect a repo",
         "operationId": "postV1GithubDisconnect",
-        "description": "Stops all automations for a repo by dropping their config rows in one atomic delete. Leaves the app installed (uninstall happens in GitHub) and the repo listed so it can be reconfigured. Owner only. **Owner only.**",
+        "description": "Stops all automations for a repo by dropping their config rows in one atomic delete. Leaves the app installed (uninstall happens in GitHub) and the repo listed so it can be reconfigured. **Owner only.**",
         "security": [
           {
             "sessionCookie": [],
@@ -4235,7 +4276,7 @@
         ],
         "summary": "Run now",
         "operationId": "postV1GithubRun",
-        "description": "Dispatches a configured capability immediately on the central runner. The run is recorded as `queued` and advanced by the runner's claim/complete callbacks. A balance or runner-config problem returns 402/503; an already-running capability returns 409; a `styleguide` automation with no stored ruleset selection (a legacy row from before rulesets existed) returns 409 `rulesets_required` until it's re-saved with rulesets picked. Owner only. **Owner only.**",
+        "description": "Starts a configured capability immediately. The run is recorded as `queued`; `GET /v1/github/runs` reports its progress. A balance or runner-config problem returns 402/503; an already-running capability returns 409; a `styleguide` automation with no stored ruleset selection (a legacy row from before rulesets existed) returns 409 `rulesets_required` until it's re-saved with rulesets picked. **Owner only.**",
         "security": [
           {
             "sessionCookie": [],
@@ -4288,7 +4329,7 @@
                   "properties": {
                     "dispatched": {
                       "type": "boolean",
-                      "description": "Always `true` when the run was queued on the central runner."
+                      "description": "Always `true` when the run was queued."
                     },
                     "run_id": {
                       "type": "string",
@@ -4445,7 +4486,7 @@
         ],
         "summary": "Cancel run",
         "operationId": "postV1GithubRunCancel",
-        "description": "Cancels the active queued or in-progress run for a repo/capability pair, revokes any already-minted ephemeral inference key, and best-effort cancels the backing GitHub Actions run. Idempotent: idle pairs return `cancelled: false`. **Owner only.**",
+        "description": "Cancels the active queued or in-progress run for a repo/capability pair and best-effort cancels the backing GitHub Actions run. Idempotent: idle pairs return `cancelled: false`. **Owner only.**",
         "security": [
           {
             "sessionCookie": [],
@@ -4591,398 +4632,6 @@
         }
       }
     },
-    "/v1/github/runner/claim": {
-      "post": {
-        "tags": [
-          "GitHub"
-        ],
-        "summary": "Claim a run",
-        "operationId": "postV1GithubRunnerClaim",
-        "x-aardvark-browser-tryit": false,
-        "x-aardvark-browser-tryit-reason": "This endpoint is server-to-server only, so browser calls from this docs page are blocked by CORS. Use a generated request sample from your backend instead.",
-        "description": "Central-runner callback: the runner claims a queued run and receives an ephemeral inference key plus a repo-scoped GitHub token after the claim CAS wins. Authed by the runner credential (a GitHub Actions OIDC JWT, verified against GitHub's JWKS), never a dashboard session.",
-        "security": [
-          {
-            "runnerToken": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "run_id": {
-                    "type": "string",
-                    "description": "The gateway run UUID being claimed."
-                  },
-                  "github_run_id": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "The runner's GitHub Actions run id (positive integer), bound to the run for callback correlation."
-                  }
-                },
-                "required": [
-                  "run_id",
-                  "github_run_id"
-                ]
-              },
-              "example": {
-                "run_id": "1f0c…",
-                "github_run_id": 1234567890
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Success.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "inference_key": {
-                      "type": "string",
-                      "description": "Ephemeral, per-run secret inference key — returned only by the successful claim."
-                    },
-                    "repo_token": {
-                      "type": "string",
-                      "description": "Short-lived GitHub token scoped to the customer repo with contents and pull-requests write."
-                    },
-                    "command": {
-                      "type": "array",
-                      "items": {},
-                      "description": "The vark runner command to execute for this capability."
-                    },
-                    "full_name": {
-                      "type": "string",
-                      "description": "Customer repo `owner/name` the run targets."
-                    },
-                    "installation_id": {
-                      "type": "string",
-                      "description": "Installation id whose token grants access to the customer repo."
-                    },
-                    "base_branch": {
-                      "type": "string",
-                      "description": "Branch to run against, or null for the repo default.",
-                      "nullable": true
-                    },
-                    "project_dir": {
-                      "type": "string",
-                      "description": "Subdirectory the vark project lives in, or null for the repo root.",
-                      "nullable": true
-                    }
-                  },
-                  "required": [
-                    "inference_key",
-                    "repo_token",
-                    "command",
-                    "full_name",
-                    "installation_id",
-                    "base_branch",
-                    "project_dir"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request — `bad_request`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "bad_request",
-                    "message": "`run_id` and a positive `github_run_id` are required."
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthenticated — `unauthorized`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "unauthorized",
-                    "message": "Invalid runner credential."
-                  }
-                }
-              }
-            }
-          },
-          "402": {
-            "description": "Payment required — `account_inactive`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "account_inactive",
-                    "message": "This account is on hold or closed, so the run was not started."
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found — `not_found`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "not_found",
-                    "message": "Unknown run."
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict — `already_claimed`, `bad_run`, `install_mismatch`, `install_stale`, `install_suspended`, `rulesets_required`, `run_binding_mismatch`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "already_claimed",
-                    "message": "This run was already claimed or finished."
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Server error — `claim_failed`, `key_bind_failed`, `key_mint_failed`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "claim_failed",
-                    "message": "Couldn't claim the run."
-                  }
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "Upstream error — `repo_token_failed`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "repo_token_failed",
-                    "message": "Couldn't mint the repo token."
-                  }
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Service unavailable — `binding_pending`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "binding_pending",
-                    "message": "Run binding not yet established; retry shortly."
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/github/runner/complete": {
-      "post": {
-        "tags": [
-          "GitHub"
-        ],
-        "summary": "Complete a run",
-        "operationId": "postV1GithubRunnerComplete",
-        "x-aardvark-browser-tryit": false,
-        "x-aardvark-browser-tryit-reason": "This endpoint is server-to-server only, so browser calls from this docs page are blocked by CORS. Use a generated request sample from your backend instead.",
-        "description": "Central-runner callback: reports a finished run. Revokes the run's ephemeral key (stops spend), meters the compute, and records the conclusion plus the PR it opened. Idempotent; a late callback can top up a $0-sealed run. Authed by the runner credential.",
-        "security": [
-          {
-            "runnerToken": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "github_run_id": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "The runner's GitHub Actions run id; under OIDC it must match the token's `run_id` claim."
-                  },
-                  "run_id": {
-                    "type": "string",
-                    "description": "The gateway run UUID being completed."
-                  },
-                  "billable_ms": {
-                    "type": "number",
-                    "description": "Authoritative billable wall-clock for the run, in milliseconds."
-                  },
-                  "conclusion": {
-                    "type": "string",
-                    "description": "The GitHub Actions conclusion string (e.g. `success`, `failure`); unknown non-empty values normalize to `failure`."
-                  },
-                  "pr_url": {
-                    "type": "string",
-                    "format": "uri",
-                    "description": "URL of the PR the run opened in the customer repo (must be an https github.com PR in that repo)."
-                  }
-                },
-                "required": [
-                  "github_run_id",
-                  "run_id"
-                ]
-              },
-              "example": {
-                "run_id": "1f0c…",
-                "github_run_id": 1234567890,
-                "conclusion": "success",
-                "billable_ms": 42000,
-                "pr_url": "https://github.com/acme/docs/pull/7"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Success.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "ok": {
-                      "type": "boolean",
-                      "description": "Always `true` once the run is finalized (or already was)."
-                    },
-                    "already_finalized": {
-                      "type": "boolean",
-                      "description": "Present and `true` when the run was already billed — an idempotent no-op."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request — `bad_request`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "bad_request",
-                    "message": "`github_run_id` must be a positive integer."
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthenticated — `unauthorized`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "unauthorized",
-                    "message": "Invalid runner credential."
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found — `not_found`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "not_found",
-                    "message": "Unknown run."
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict — `not_in_progress`, `run_mismatch`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "not_in_progress",
-                    "message": "Run never started."
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Server error — `finalize_failed`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "finalize_failed",
-                    "message": "Couldn't finalize the run; it will be retried."
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/v1/github/runs": {
       "get": {
         "tags": [
@@ -5071,8 +4720,9 @@
                             "description": "Why a `skipped` run never started (e.g. `insufficient_balance`), or null."
                           },
                           "run_number": {
-                            "type": "string",
-                            "description": "GitHub Actions run number on our runner repo, or null until claimed."
+                            "type": "integer",
+                            "description": "GitHub Actions run number, or null until GitHub reports it. It is not a run number in `repo`: read the logs by the run's `id`.",
+                            "nullable": true
                           },
                           "pr_url": {
                             "type": "string",
@@ -5205,7 +4855,7 @@
         ],
         "summary": "Clear a run history entry",
         "operationId": "deleteV1GithubRunsRunId",
-        "description": "Deletes one terminal GitHub automation run from the account's dashboard history. Queued and in-progress runs must be cancelled first because they still gate dispatch and key cleanup. **Owner only.**",
+        "description": "Deletes one terminal GitHub automation run from the account's dashboard history. Queued and in-progress runs must be cancelled first. **Owner only.**",
         "security": [
           {
             "sessionCookie": [],
@@ -5580,176 +5230,6 @@
         }
       }
     },
-    "/v1/github/setup": {
-      "get": {
-        "tags": [
-          "GitHub"
-        ],
-        "summary": "Install callback",
-        "operationId": "getV1GithubSetup",
-        "x-aardvark-browser-tryit": false,
-        "x-aardvark-browser-tryit-reason": "This endpoint is a browser redirect callback, not a cross-origin API call. Start the GitHub connection flow from the dashboard instead.",
-        "description": "GitHub redirects the browser here after the app is installed or updated. The single-use `state` (minted at connect) recovers which account initiated, an identity check proves the user administers the installation, then it binds the install, syncs repos, and 302-redirects back to the dashboard. Authed by `state`, not a session.",
-        "security": [
-          {
-            "githubSetupState": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "state",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Single-use install state minted at connect; the credential that recovers and binds the initiating account."
-          },
-          {
-            "name": "installation_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            },
-            "description": "GitHub's numeric id for the new/updated installation."
-          },
-          {
-            "name": "code",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            },
-            "description": "OAuth code GitHub appends so the gateway can prove the user administers this installation."
-          }
-        ],
-        "responses": {
-          "302": {
-            "description": "Redirect (HTTP 302) to `/dashboard/github?connected=1` on success, or `?error=<code>` otherwise.",
-            "headers": {
-              "Location": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "Dashboard URL to follow, carrying `?connected=1` on success or `?error=<code>` otherwise."
-              }
-            }
-          },
-          "503": {
-            "description": "Service unavailable — `github_misconfigured`, `github_unavailable`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "github_misconfigured",
-                    "message": "The gateway origin is misconfigured; contact the operator."
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/github/webhook": {
-      "post": {
-        "tags": [
-          "GitHub"
-        ],
-        "summary": "GitHub webhook",
-        "operationId": "postV1GithubWebhook",
-        "x-aardvark-browser-tryit": false,
-        "x-aardvark-browser-tryit-reason": "This endpoint is server-to-server only, so browser calls from this docs page are blocked by CORS. Use a generated request sample from your backend instead.",
-        "description": "GitHub-to-server webhook authenticated by the `X-Hub-Signature-256` HMAC over the raw body. Handles installation lifecycle, repo-selection changes, pushes (run-on-push automations), workflow runs (a backstop for the runner's complete callback), and PRs (PR-url capture). Acks 200 once verified; unrecognized event types are acked and ignored.",
-        "security": [
-          {
-            "githubSignature": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "description": "A GitHub webhook event payload; its shape varies by the `X-GitHub-Event` header."
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Success.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "received": {
-                      "type": "boolean",
-                      "description": "Always `true`; acks the verified delivery so GitHub stops retrying."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request — `bad_request`, `invalid_signature`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "bad_request",
-                    "message": "Malformed JSON."
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Server error — `internal_error`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "internal_error",
-                    "message": "Transient error; please retry."
-                  }
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Service unavailable — `webhook_unconfigured`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "webhook_unconfigured",
-                    "message": "GitHub integration is not configured."
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/v1/insight-status": {
       "post": {
         "tags": [
@@ -5888,7 +5368,7 @@
         ],
         "summary": "Clustered insights",
         "operationId": "getV1Insights",
-        "description": "The cron-clustered analytics surface: live metrics plus Top Questions and Coverage Gaps for the selected period, with prior-period deltas when available.",
+        "description": "The analytics surface: live metrics plus Top Questions and Coverage Gaps for the selected period, with prior-period deltas when available.",
         "security": [
           {
             "sessionCookie": [],
@@ -6084,7 +5564,7 @@
                             "properties": {
                               "language": {
                                 "type": "string",
-                                "description": "Detected query language (from `conversation_analysis.language`)."
+                                "description": "Detected query language."
                               },
                               "count": {
                                 "type": "integer",
@@ -8176,7 +7656,7 @@
         ],
         "summary": "Charge saved card",
         "operationId": "postV1PaymentTopupNow",
-        "description": "Immediately charges the saved card for `amount_usd` and credits the balance. Use a client `idempotency_key` to make retries safe. A pending charge returns `{ pending: true }` and is credited by the webhook. Set `reactivate: true` to lift a self-serviceable (cost-unavailable) suspension before charging, so one call reactivates and tops up. Owner/admin only.",
+        "description": "Immediately charges the saved card for `amount_usd` and credits the balance. Use a client `idempotency_key` to make retries safe. A pending charge returns `{ pending: true }` and is credited once it settles. Set `reactivate: true` to lift a self-serviceable (cost-unavailable) suspension before charging, so one call reactivates and tops up. Owner/admin only.",
         "security": [
           {
             "sessionCookie": [],
@@ -8377,7 +7857,7 @@
         ],
         "summary": "Submit a rating",
         "operationId": "postV1Rating",
-        "description": "Public-key capture of a reader star rating for a page (migration 0036), optionally with a comment. Best-effort over the per-account daily cap.",
+        "description": "Public-key capture of a reader star rating for a page, optionally with a comment. Best-effort over the per-account daily cap.",
         "security": [
           {
             "publicKey": []
@@ -8391,7 +7871,7 @@
                 "type": "object",
                 "properties": {
                   "rating": {
-                    "type": "string",
+                    "type": "integer",
                     "description": "Star rating (e.g. 1-5)."
                   },
                   "comment": {
@@ -8728,7 +8208,7 @@
         ],
         "summary": "Content Reach beacon",
         "operationId": "postV1ReachEvent",
-        "description": "Public-key beacon (migration 0091): one page-view's worth of SECTION-level visibility and interaction evidence, posted by `/_aardvark/reach.js`. Records which of a page's own semantic sections (heading slugs, `target`-tag ids, and the synthetic `__intro`) became at least 50% visible for at least 1 second, how long each was the section under the reader's trigger line, and counts for a closed five-value action taxonomy. It carries no coordinates, scroll offsets, DOM snapshots, element text, or query text, and no identifier durable beyond one browser tab — so it is visibility and interaction evidence, never a measure of gaze, comprehension, or attention. Repeat posts of the same `(session_id, session_seq)` are expected — the client flushes on tab-hide and again on pagehide — and are idempotent, only ever moving stored values forward.",
+        "description": "Public-key beacon: one page-view's worth of SECTION-level visibility and interaction evidence, posted by `/_aardvark/reach.js`. Records which of a page's own semantic sections (heading slugs, `target`-tag ids, and the synthetic `__intro`) became at least 50% visible for at least 1 second, how long each was the section under the reader's trigger line, and counts for a closed five-value action taxonomy. It carries no coordinates, scroll offsets, DOM snapshots, element text, or query text, and no identifier durable beyond one browser tab — so it is visibility and interaction evidence, never a measure of gaze, comprehension, or attention. Repeat posts of the same `(session_id, session_seq)` are expected — the client flushes on tab-hide and again on pagehide — and are idempotent, only ever moving stored values forward.",
         "security": [
           {
             "publicKey": []
@@ -8751,7 +8231,7 @@
                   },
                   "page_url": {
                     "type": "string",
-                    "description": "Site path of the page. Normalized with `safePathname`, which rejects an off-origin URL and strips query and hash."
+                    "description": "Site path of the page. An off-origin URL is rejected; query and hash are stripped."
                   },
                   "visible_ms": {
                     "type": "integer",
@@ -9605,7 +9085,7 @@
                           "description": "Deterministic search-driven content gaps derived from zero-result or repeated no-click normalized terms."
                         }
                       },
-                      "description": "Latest durable, deterministic per-normalized-term search themes and content gaps. This calendar-period snapshot is independent of the `days` live-event window and retains representative query-term text after raw search-event rows expire. Before grouping, the scheduled pass samples at most the latest 50,000 stored query rows and the latest 50,000 click candidates considered for the source period. Each click candidate follows the nearest preceding stored-term query in the same tab session and need not duplicate that query's term. It contributes only when that exact owner is also in the capped query sample; an omitted or out-of-period owner remains as an attribution barrier so retention cannot lend the click to an older sampled query. A click affects a durable snapshot only when its raw beacon timestamp falls inside the owning query's calendar period plus the five-minute boundary/reordering window; later same-tab clicks remain part of live analytics but do not reopen or extend that snapshot. Anonymous queries stay outside this durable term-insight attribution, and theme/gap counts are sample counts above those bounds. If that source period's click-candidate lane reaches its cap and a sampled query has no attributed click, or a click candidate for the same normalized term belongs to a same-period owner outside the capped query sample, that click count is treated as unknown rather than manufacturing a no-click content gap. The same conservative unknown applies when a delayed query takes ownership of a click below its new period's five-minute window: that older click is not counted in the new period, but it cannot manufacture an exact no-click gap there. `SEARCH_EVENT_RETENTION_DAYS` is the base raw-row window. Beyond it, the active calendar period keeps only those two 50,000-row lanes plus at most one stored-query owner per retained click, bounding extended source storage to 150,000 rows per retained source period and normally fewer. At most one recently completed pending period keeps its own bounded sample while the fair queue finalizes activity that arrived after its last refresh; later expired backlog periods are dropped, so active plus pending samples cap transient extended storage at 300,000 rows per account. The active-period snapshot receives the same floor; after the period closes, snapshots whose generation time falls outside that duration are swept. They can survive `/admin/delete-account`, which archives rather than hard-deletes account data, only until that cutoff; a physical account deletion removes them immediately. After a rebuilt shipped widget enables `store_terms: false`, newly emitted queries contain no term text and cannot seed term summaries; termless clicks can still attach to a preceding stored-term query. The setting does not erase previously received term-bearing rows or existing snapshots, so eligible earlier rows can still be summarized before they expire and snapshots remain until their normal active-period/retention cutoff."
+                      "description": "Search themes and content gaps for the latest calendar period, independent of the `days` window. Counts come from a sample of recent queries with stored terms and their clicks. Incomplete click data does not establish a no-click gap. Snapshots can retain example terms after individual events expire. Sampled events may be kept through the active period and briefly afterward to finish processing. The active snapshot is kept through the period. Older snapshots expire according to the retention window measured from generation. Archiving an account leaves that policy in place. Permanently deleting it removes the snapshots immediately. Rebuilding the widget with `store_terms: false` omits term text from new queries. Earlier terms can still appear in snapshots, and later clicks can still count toward earlier queries."
                     }
                   }
                 }
@@ -9670,7 +9150,7 @@
         ],
         "summary": "Search activity beacon",
         "operationId": "postV1SearchEvent",
-        "description": "Public-key batch beacon (migration 0040): the header search box reports settled queries, result clicks, and Ask-AI escalations. Body is `{ events: [...] }`, each event a `query`, `click`, or `ask_ai`. Subject to a per-account daily row cap and dedup; only AI-enabled sites emit. Powers the dashboard's Search Analytics.",
+        "description": "Public-key batch beacon: the header search box reports settled queries, result clicks, and Ask-AI escalations. Body is `{ events: [...] }`, each event a `query`, `click`, or `ask_ai`. Subject to a per-account daily row cap and dedup; only AI-enabled sites emit. Powers the dashboard's Search Analytics.",
         "security": [
           {
             "publicKey": []
@@ -9937,101 +9417,6 @@
         }
       }
     },
-    "/v1/stripe/webhook": {
-      "post": {
-        "tags": [
-          "Webhooks"
-        ],
-        "summary": "Stripe webhook",
-        "operationId": "postV1StripeWebhook",
-        "x-aardvark-browser-tryit": false,
-        "x-aardvark-browser-tryit-reason": "This endpoint is server-to-server only, so browser calls from this docs page are blocked by CORS. Use a generated request sample from your backend instead.",
-        "description": "Stripe-to-server webhook authenticated by the `Stripe-Signature` header (HMAC over the raw body). Handles `payment_intent.succeeded`, `payment_intent.payment_failed`. PaymentIntent events durably credit top-ups idempotently or record payment failures and the auto-top-up failure streak. Configure every listed event. Events outside this set are ACKed without acting. Acks 200 once a delivery is handled or irrelevant; deliberately returns 500 on transient read/write failures so Stripe redelivers instead of losing a money event.",
-        "security": [
-          {
-            "stripeSignature": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "description": "A Stripe Event object."
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Success.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "received": {
-                      "type": "boolean",
-                      "description": "Always `true`; acks the verified delivery so Stripe stops its retry storm."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request — `invalid_signature`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "invalid_signature",
-                    "message": "Signature verification failed."
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Server error — `credit_failed`, `db_error`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "credit_failed",
-                    "message": "Could not apply the credit; will retry."
-                  }
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Service unavailable — `webhook_unconfigured`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "webhook_unconfigured",
-                    "message": "Stripe webhooks are not configured."
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/v1/support": {
       "get": {
         "tags": [
@@ -10151,7 +9536,7 @@
         ],
         "summary": "Open a support ticket",
         "operationId": "postV1Support",
-        "description": "Files a ticket to the gateway operator. Fail-hard over the per-account daily cap (429). Sends a best-effort operator email; the stored row is the source of truth.",
+        "description": "Files a support ticket. Over the per-account daily cap it returns 429; a 200 means the ticket is stored.",
         "security": [
           {
             "sessionCookie": [],
@@ -10315,7 +9700,7 @@
         ],
         "summary": "Submit survey answer",
         "operationId": "postV1Survey",
-        "description": "Public-key capture of a structured reader survey answer (migration 0037) — a single/multi choice or a rating — that the Survey island previously sent only to analytics. Best-effort over the per-account daily cap.",
+        "description": "Public-key capture of a structured reader survey answer — a single/multi choice or a rating — that the Survey island previously sent only to analytics. Best-effort over the per-account daily cap.",
         "security": [
           {
             "publicKey": []
@@ -10337,7 +9722,7 @@
                     "description": "The chosen option(s) or text answer (a JSON array string for `multi`)."
                   },
                   "rating_value": {
-                    "type": "string",
+                    "type": "number",
                     "description": "Numeric value for a `rating` question; ignored for other types."
                   },
                   "survey_id": {
@@ -10576,7 +9961,7 @@
                           }
                         }
                       },
-                      "description": "Recent open-ended survey comments (the survey-scoped `page_comments` rows)."
+                      "description": "Recent open-ended survey comments."
                     },
                     "truncated": {
                       "type": "boolean",
@@ -10758,7 +10143,7 @@
         ],
         "summary": "Create a custom tag",
         "operationId": "postV1Tags",
-        "description": "Add a custom tag to the account vocabulary. Owner/admin only; 409 on a duplicate name or when the per-account cap is reached. **Owner only.**",
+        "description": "Add a custom tag to the account vocabulary. 409 on a duplicate name or when the per-account cap is reached. **Owner only.**",
         "security": [
           {
             "sessionCookie": [],
@@ -10884,7 +10269,7 @@
         ],
         "summary": "Edit or delete a tag",
         "operationId": "postV1TagsId",
-        "description": "Edit a tag's description and/or soft-delete it (`deleted: true` hides it from the vocabulary without dropping the labels already applied to conversations). Owner/admin only; at least one of `description`/`deleted` must be supplied, and `404` if no tag matches the id. **Owner only.**",
+        "description": "Edit a tag's description and/or soft-delete it (`deleted: true` hides it from the vocabulary without dropping the labels already applied to conversations). At least one of `description`/`deleted` must be supplied, and `404` if no tag matches the id. **Owner only.**",
         "security": [
           {
             "sessionCookie": [],
@@ -11063,7 +10448,7 @@
                           },
                           "email": {
                             "type": "string",
-                            "description": "Member's login email, joined from the `users` table."
+                            "description": "Member's login email."
                           },
                           "role": {
                             "type": "string",
@@ -11313,22 +10698,6 @@
                   "error": {
                     "code": "rate_limited",
                     "message": "Too many invites. Please wait a moment and try again."
-                  }
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Service unavailable — `preview_disabled`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "preview_disabled",
-                    "message": "Team invites are disabled on deploy previews (the roster is forked production data)."
                   }
                 }
               }
@@ -11984,7 +11353,7 @@
                   },
                   "sources": {
                     "type": "object",
-                    "description": "Doc-page URLs this answer cited; deduped, capped at 20 per turn, fanned out to `source_events`."
+                    "description": "Doc-page URLs this answer cited; deduped, capped at 20 per turn, recorded per cited page."
                   }
                 },
                 "required": [
@@ -12242,7 +11611,7 @@
                         },
                         "owner_email": {
                           "type": "string",
-                          "description": "Billing-account owner's email from the `accounts` row (not a member's address)."
+                          "description": "Billing-account owner's email (not a member's address)."
                         },
                         "status": {
                           "type": "string",
@@ -12290,11 +11659,11 @@
                           "description": "Spendable balance in USD (`balance_usd` minus `reserved_usd`)."
                         }
                       },
-                      "description": "Current balance snapshot from the Durable Object, in USD."
+                      "description": "Current balance snapshot, in USD."
                     },
                     "anomaly_paused": {
                       "type": "boolean",
-                      "description": "Whether the spend-velocity circuit breaker has paused AI. Visible to every caller; resuming is owner/admin via `POST /v1/billing/resume-ai`."
+                      "description": "Whether unusual-spend protection has paused AI. Visible to every caller; resuming is owner/admin via `POST /v1/billing/resume-ai`."
                     },
                     "usage": {
                       "type": "array",
@@ -12319,15 +11688,15 @@
                           },
                           "openrouter_usd": {
                             "type": "number",
-                            "description": "Published OpenRouter list cost in USD (pre-markup; not the operator's backend cost)."
+                            "description": "Published OpenRouter list price for the request, in USD."
                           },
                           "billed_usd": {
                             "type": "number",
-                            "description": "Amount billed in USD, as recorded in the ledger at the request's admission-time rate. New requests use the current published rate."
+                            "description": "Amount billed in USD, at the rate in force when the request was admitted. New requests use the current published rate."
                           },
                           "generation_id": {
                             "type": "string",
-                            "description": "Upstream generation id used to reconcile the final cost."
+                            "description": "Upstream generation id for the request."
                           },
                           "cost_source": {
                             "type": "string",
@@ -12338,7 +11707,7 @@
                           }
                         }
                       },
-                      "description": "Up to 50 most recent metered-request ledger rows, newest first."
+                      "description": "Up to 50 most recent metered requests, newest first."
                     },
                     "topups": {
                       "type": "array",
@@ -12446,7 +11815,7 @@
                       "properties": {
                         "stripe_enabled": {
                           "type": "boolean",
-                          "description": "Whether the gateway has a Stripe secret key and can accept card payments at all."
+                          "description": "Whether card payments are enabled on this gateway."
                         },
                         "has_card": {
                           "type": "boolean",
@@ -12598,7 +11967,7 @@
         ],
         "summary": "Billing usage by member and account key",
         "operationId": "getV1UsageMembers",
-        "description": "Owner/admin billing usage grouped by the team member who minted each key, over an optional [since, until) window. Account-owned secret/admin/CLI usage is listed as one row per key with safe key metadata.",
+        "description": "Owner/admin billing usage grouped by the team member who minted each key, over an optional [since, until) window. Account-owned secret, admin and CLI usage is listed as one row per key with safe key metadata.",
         "security": [
           {
             "sessionCookie": [],
@@ -12693,7 +12062,7 @@
                           },
                           "requests": {
                             "type": "integer",
-                            "description": "Number of usage-ledger rows (requests) attributed to this member or account-owned key."
+                            "description": "Number of requests attributed to this member or account-owned key."
                           },
                           "prompt_tokens": {
                             "type": "integer",
@@ -12931,29 +12300,6 @@
         "in": "header",
         "name": "X-Aardvark-Dashboard",
         "description": "Non-empty CSRF header required on session-authenticated mutations (secret-key auth is exempt)."
-      },
-      "stripeSignature": {
-        "type": "apiKey",
-        "in": "header",
-        "name": "Stripe-Signature",
-        "description": "Stripe webhook HMAC signature over the raw request body."
-      },
-      "githubSignature": {
-        "type": "apiKey",
-        "in": "header",
-        "name": "X-Hub-Signature-256",
-        "description": "GitHub webhook HMAC signature (`sha256=…`) over the raw request body, verified against `GITHUB_WEBHOOK_SECRET`. Server-to-server only."
-      },
-      "runnerToken": {
-        "type": "http",
-        "scheme": "bearer",
-        "description": "Aardvark central-runner credential — a GitHub Actions OIDC JWT (minted per-run, verified against GitHub's JWKS). Server-to-server only; never a dashboard session or API key."
-      },
-      "githubSetupState": {
-        "type": "apiKey",
-        "in": "query",
-        "name": "state",
-        "description": "Single-use install `state` minted at connect and echoed back by GitHub to the setup callback — binds the install to the account that initiated it (CSRF + anti-hijack)."
       }
     }
   }

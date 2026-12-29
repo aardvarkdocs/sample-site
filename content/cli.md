@@ -269,7 +269,7 @@ The hardened, headless counterpart to `vark dev`: a uvicorn/Starlette server usi
 
 It does NOT build, watch, or live-reload — run `vark build` first. Designed to sit behind a CDN, which terminates TLS and absorbs the static volume. Each worker keeps its own per-IP `/mcp` rate limiter, so N workers allow an effective cap of roughly N times `--mcp-rate-limit`, with no shared limit across workers. These in-process limits are a backstop for the CDN's abuse controls. For full-text MCP search on a site without the on-page search box, set `mcp: true` in `aardvark.config.yaml` before building.
 
-The serve stack (starlette/uvicorn/mcp) ships with every aardvark install — pip, the standalone binary, and the Docker image — so there is nothing extra to install.
+The serve stack (starlette/uvicorn/mcp) ships with every aardvark install — the Homebrew package, the standalone binary, and the Docker image — so there is nothing extra to install.
 
 | Option | Default | Effect |
 | --- | --- | --- |

@@ -51,7 +51,7 @@ can collide with each other too.
 Install the CLI:
 
 ```bash
-npm install -g aardvark
+brew install aardvarkdocs/tap/aardvark
 ```
 {% endTarget %}
 
@@ -60,7 +60,7 @@ Then run `vark new` to scaffold a site.
 {% endraw %}
 
 The page now reports three sections: the `getting-started` heading, the `install-cli`
-target inside it, and whatever heading follows. Copying that `npm install` line is
+target inside it, and whatever heading follows. Copying that `brew install` line is
 attributed to `install-cli` rather than to the whole `getting-started` section.
 
 ## Markdown inside

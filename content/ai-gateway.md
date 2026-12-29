@@ -20,8 +20,7 @@ that has run out of credit. It serves only OpenRouter's auto-updating `latest` a
 `~`); any other model id is refused with `400 model_not_available` before anything is reserved or
 sent upstream.
 
-This page is conceptual and how-to, for both **customers** (whose docs site uses the gateway) and
-**operators** (who run a gateway).
+This page is conceptual and how-to, for **customers** whose docs site uses the gateway.
 
 > The assistant always runs through the gateway: it is what puts **metering, per-customer
 > balances, and billing** in front of the model. A site that doesn't want that leaves the assistant
@@ -52,16 +51,15 @@ create, rotate, or secure a provider key.
 
 An account is funded in one of two ways:
 
-- **Operator top-up** — the operator adds credit directly (an admin action). Always available, and
-  the only option when Stripe is not configured.
+- **Credit from Aardvark** — Aardvark can add credit to an account directly.
 - **Customer self-funding** — the customer stores a card and funds their own balance, described
   next.
 
 ## Customer self-funding (card-on-file + auto-top-up)
 
-When the operator has enabled Stripe, a customer manages their own funding from the **Billing &
-Auto Top-Up** section of the gateway **dashboard** (open `/dashboard` on the gateway and sign in with
-the magic link it emails you — there are no passwords).
+A customer manages their own funding from the **Billing & Auto Top-Up** section of the gateway
+**dashboard** (open `/dashboard` on the gateway and sign in with the magic link it emails you — there
+are no passwords).
 
 **Dashboard roles.** Team accounts have three roles: **owner**, **admin**, and **member**. Owners and
 admins see the **Billing** tab; plain members do not, and direct Billing links fall back to the
@@ -96,35 +94,12 @@ Auto-top-up is built to be safe to leave on:
 - **Self-disables after repeated declines.** Three card declines in a row switch auto-top-up off
   and alert the customer to fix the card; a transient Stripe error is not a decline and doesn't
   count, so a brief outage can't disarm a working card.
-- **Whole-cent amounts, with a minimum** (a **$10** floor by default). An amount with sub-cent
+- **Whole-cent amounts, with a minimum** (a **$10** floor). An amount with sub-cent
   precision is rejected when saved.
 - **Durable crediting.** A captured charge credits the balance exactly once, even if something
   fails between the charge and the credit.
 
 Removing the card (also from the Billing section) disables auto-top-up.
-
-## For operators: enabling Stripe
-
-The gateway runs as a prepaid-only metering proxy out of the box. Customer self-funding is **off
-until you configure Stripe**, and turning it on is, in short:
-
-1. Set two Worker secrets — `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`.
-2. Create a Stripe **webhook** pointing at `…/v1/stripe/webhook`, subscribed to the two
-   PaymentIntent events the gateway handles — they back top-ups:
-
-   ```text
-   payment_intent.succeeded          payment_intent.payment_failed
-   ```
-
-   The webhook is the durable credit backstop: a captured charge is credited even when the
-   dashboard request that started it never hears back.
-3. Apply the gateway's payment **database migrations** before deploying the updated Worker.
-
-With Stripe left unconfigured the gateway behaves exactly as before — operator top-ups only. Two
-optional Worker variables tune the safety properties above: `AUTO_TOPUP_MIN_USD` (the top-up floor,
-default `10`) and `AUTO_TOPUP_MAX_FAILURES` (the decline streak that self-disables auto-top-up,
-default `3`). Raising the floor applies to new and re-enabled setups; an auto-top-up already armed
-below the new floor keeps charging its saved amount until the customer next edits it.
 
 ## Reader attachments
 
@@ -205,7 +180,7 @@ carries files, and the true cost is settled when the turn completes.
 ## Related
 
 - [AI assistant & analytics](/ai-assistant/) — enabling the built-in Ask AI panel for readers, and
-  the operator analytics dashboard (Insights, Conversations, digests) it feeds.
+  the analytics dashboard (Insights, Conversations, digests) it feeds.
 - [Content Reach](/content-reach/) — which sections of each page readers reach and which controls
   they use. Carries no spend: it is telemetry, not metered AI.
 - [Build-time AI](/ai-features/) — opt-in features that run during the build, also through the

@@ -86,8 +86,8 @@ MODELS_URL = "https://openrouter.ai/api/v1/models"
 #: merely unlikely. Redirect-following is not hand-rolled here for the same reason.
 OPENROUTER_HOSTS = frozenset({"openrouter.ai"})
 # Aardvark's one published per-token rate over OpenRouter's list price. data/pricing.yaml is the
-# site's one copy of it (the hand-written pricing pages quote the same value), and the gateway's
-# own checks hold it equal to the multiplier the gateway meters with.
+# site's one copy of it: the hand-written pricing pages quote the same value, and it is the rate
+# Aardvark cloud bills at.
 # Pay-as-you-go only; there are no plans or member rates. Direct indexing, like
 # generators/downloads.py: a missing or renamed data file fails the build rather than
 # pricing the table at a guessed rate.
@@ -403,8 +403,7 @@ def _modality_names(value):
 
 
 #: The suffix that marks an auto-updating alias, from data/pricing.yaml like the rate: a missing key
-#: fails the build. tests/test_pricing_rate_drift.py holds it equal to the CLI's, and the gateway's own
-#: checks to the gateway's.
+#: fails the build. tests/test_pricing_rate_drift.py holds it equal to the CLI's.
 _SUPPORTED_MODEL_SUFFIX = data["pricing"]["model_suffix"]
 
 
@@ -1073,8 +1072,8 @@ def _per_turn(pricing, context_length):
         return "—"
     if prompt_rate < 0 or completion_rate < 0:
         return "—"
-    # OpenRouter's optional flat per-request price is part of the gateway's list-cost formula too.
-    # Missing, malformed, or negative request pricing clamps to zero there, so mirror that here.
+    # OpenRouter's optional flat per-request price is part of the list price, so the estimate counts
+    # it. A missing, malformed or negative one counts as zero.
     try:
         request_rate = max(0.0, float(pricing.get("request") or 0))
     except (TypeError, ValueError, OverflowError):

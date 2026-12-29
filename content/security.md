@@ -60,8 +60,8 @@ turns on [other reader features](/trust/privacy/#reader-data) by default:
   stored turn holds, which settings turn attachments and stored conversations off, and
   what still reaches the gateway when stored conversations are off. Spending on the public key is
   bounded by your account's prepaid balance and spend cap, and the gateway ignores any
-  system prompt a caller supplies with a public key — it uses the one stored for your
-  account. The build **fails closed** if it finds a secret key where the public one
+  system prompt a caller supplies with a public key — it applies its own, with any
+  instructions stored with that key. The build **fails closed** if it finds a secret key where the public one
   belongs: a secret key in `AARDVARK_KEY` aborts the build rather than publishing it.
 - **Reader-feedback surfaces that ride the assistant's key.** With the assistant
   enabled, three other built-in surfaces report to your dashboard: [on-site
@@ -176,13 +176,9 @@ downloads — but a tarball fetched **directly** in a browser is quarantined by 
 right-click → **Open** the binary once, or clear the flag with
 `xattr -dr com.apple.quarantine <file>`.
 
-Windows binaries are **unsigned by default**: Authenticode signing is in place as an
-opt-in step that the release operator enables by configuring a code-signing certificate,
-and today's published downloads are built without one. While a release is unsigned, the
-first launch may show a SmartScreen warning ("Windows protected your PC"); click **More
-info → Run anyway**. Once a release is signed, that prompt eases as the certificate earns
-reputation. On every platform, some antivirus engines can flag compiled single-file
-binaries as false positives.
+Windows binaries are **unsigned** today, so the first launch may show a SmartScreen
+warning ("Windows protected your PC"); click **More info → Run anyway**. On every
+platform, some antivirus engines can flag compiled single-file binaries as false positives.
 
 ## Questions
 

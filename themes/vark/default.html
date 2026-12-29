@@ -104,7 +104,7 @@
       # run through t()). When the AI assistant is on (`ai_assistant_on`), the island ALSO
       # POSTs the star rating to the gateway (ratingEndpoint) for the owner dashboard's Feedback
       # panel; the optional comment (UI-capped at 100 characters) is sent SEPARATELY
-      # to commentEndpoint, not as a second rating row — reading the key + endpoints from
+      # to commentEndpoint, not as a second rating — reading the key + endpoints from
       # ai-config.json. GA fires either way.
       if page_feedback:
           page.print('<div class="aardvark-rating">' + component('PageFeedback',

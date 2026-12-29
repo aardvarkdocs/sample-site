@@ -55,8 +55,8 @@ out of rotation). Its JSON body reports the Aardvark `version`, whether the site
 with MCP on — whether the corpus the MCP tools read was built (`mcp_corpus`), which is reported but
 deliberately never fails the check.
 
-The serve stack (uvicorn/starlette/MCP) ships with every Aardvark install — `pip install
-aardvark`, the standalone binary, and the Docker image below — so there's nothing extra to
+The serve stack (uvicorn/starlette/MCP) ships with every aardvark install — the Homebrew
+package, the standalone binary, and the Docker image below — so there's nothing extra to
 add.
 
 ### Markdown for Agents

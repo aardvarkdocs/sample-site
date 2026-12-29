@@ -13,7 +13,7 @@ and briefly swaps its label to a confirmation that the copy succeeded.
 Use it as `{% raw %}{% copybutton %}{% endraw %}` in Markdown, or call it from Python
 logic (loops, snippets) via `component('aardvark', 'copybutton', …)`.
 
-{% copybutton value='npm install aardvark' label='Copy command' %}
+{% copybutton value='brew install aardvarkdocs/tap/aardvark' label='Copy command' %}
 
 <br>
 
@@ -21,13 +21,13 @@ logic (loops, snippets) via `component('aardvark', 'copybutton', …)`.
 {% accordionSection title="Source: Markdown" %}
 {% raw %}
 ```aardvark
-{% copybutton value='npm install aardvark' label='Copy command' %}
+{% copybutton value='brew install aardvarkdocs/tap/aardvark' label='Copy command' %}
 ```
 {% endraw %}
 {% endAccordionSection %}
 {% accordionSection title="Source: Python" %}
 ```python
-component('aardvark', 'copybutton', value='npm install aardvark', label='Copy command')
+component('aardvark', 'copybutton', value='brew install aardvarkdocs/tap/aardvark', label='Copy command')
 ```
 {% endAccordionSection %}
 {% endAccordion %}
@@ -167,7 +167,7 @@ The button mounts inside an island wrapper carrying `data-aardvark-island="CopyB
 
 `attr={…}` forwards raw HTML attributes (including event handlers) onto the rendered button.
 
-{% copybutton value='npm install aardvark' label='Copy command' attr={'onclick': '''
+{% copybutton value='brew install aardvarkdocs/tap/aardvark' label='Copy command' attr={'onclick': '''
 const value = this.innerText;
 console.log('attr demo value:', value);
 alert(value);
@@ -179,7 +179,7 @@ alert(value);
 {% accordionSection title="Source: Markdown" %}
 {% raw %}
 ```aardvark
-{% copybutton value='npm install aardvark' label='Copy command' attr={'onclick': '''
+{% copybutton value='brew install aardvarkdocs/tap/aardvark' label='Copy command' attr={'onclick': '''
 const value = this.innerText;
 console.log('attr demo value:', value);
 alert(value);
@@ -189,7 +189,7 @@ alert(value);
 {% endAccordionSection %}
 {% accordionSection title="Source: Python" %}
 ```python
-component('aardvark', 'copybutton', value='npm install aardvark', label='Copy command', attr={'onclick': '''
+component('aardvark', 'copybutton', value='brew install aardvarkdocs/tap/aardvark', label='Copy command', attr={'onclick': '''
 const value = this.innerText;
 console.log('attr demo value:', value);
 alert(value);

@@ -32,12 +32,10 @@ author, and we bundle one only on these terms:
 - **Bundled from npm.** The underlying package is pulled straight from npm at the version we
   wrap; we don't fork or vendor a modified copy.
 
-The catalog is kept current by an **automated monitor** — the `refresh-community-extensions`
-workflow (and its companion skill) watches the upstream Mantine extensions list and opens a PR as
-new extensions pass the license, framework, and conversion-architecture gates or existing ones
-move. Rejected projects remain recorded in the
-source manifest so the monitor does not repeatedly propose them. To suggest an extension, open an
-issue in the [public sample-site repository](https://github.com/aardvarkdocs/sample-site/issues).
+The catalog is kept current by an **automated monitor** that watches the upstream Mantine
+extensions list. A new extension is proposed once it passes the license, framework, and
+conversion-architecture gates, and a rejected one is reconsidered when it publishes a newer
+version. To suggest an extension, open an issue in the [public sample-site repository](https://github.com/aardvarkdocs/sample-site/issues).
 
 ## Bundled components
 

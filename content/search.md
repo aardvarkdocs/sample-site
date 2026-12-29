@@ -379,7 +379,7 @@ Mintlify show:
 - **CSV export** of the top terms.
 
 Query text is stored by default (bounded; the base raw-row retention window is on the
-[retention schedule](/trust/data-retention/#schedule) and configurable via the gateway's `SEARCH_EVENT_RETENTION_DAYS`). When that window is shorter than the
+[retention schedule](/trust/data-retention/#schedule)). When that window is shorter than the
 active calendar period, the gateway retains only the latest 50,000 stored queries, latest 50,000 click
 candidates, and at most one preceding stored-query owner per retained click for each account — no more
 than 150,000 extended source rows per retained source period, and normally fewer. This is the same bounded
@@ -387,9 +387,8 @@ source used to rebuild the active theme/gap snapshot. If activity arrives after 
 at most one recently completed pending period keeps its own bounded sample while the fair queue finalizes
 that tail; later expired backlog periods are dropped. Active plus pending samples therefore cap transient
 extended storage at 300,000 rows per account. Anonymous queries and Ask-AI rows still follow the base
-window. Lowering `SEARCH_EVENT_RETENTION_DAYS` makes older rows eligible immediately, but does not purge them
-synchronously: the oldest-first minute sweep drains bounded pages fairly across accounts, so a large existing
-backlog ages out gradually. After those source rows expire, the live term-level
+window. A shortened retention window makes older rows eligible for deletion immediately, but a large
+existing backlog ages out gradually. After those source rows expire, the live term-level
 drill-down ages out while a previously generated theme/gap snapshot can remain. Those snapshots cover their
 latest calendar period independently of the dashboard's selected 24-hour/7/30/90-day live
 window. The live KPIs and volume trend are
@@ -412,8 +411,8 @@ retains a representative query-term label and example for each normalized term b
 recommendation may quote that label, after the underlying raw rows are
 deleted. The active-period snapshot remains alongside the source-row floor described above. After that
 period closes, the scheduled sweep removes snapshots whose generation time falls outside
-`SEARCH_EVENT_RETENTION_DAYS`, bounding derived query text to the active period plus the configured
-window. Snapshots can survive `/admin/delete-account`, which archives the account, only until that
+the retention window, bounding derived query text to the active period plus that
+window. Snapshots can survive account closure, which archives the account, only until that
 cutoff; an underlying hard delete removes them immediately. Set
 `search.analytics.store_terms: false`
 to log only the anonymous funnel (counts, rates,
@@ -429,17 +428,11 @@ emitted events, so those events cannot seed a term-based theme or gap. The setti
 term-bearing events already received or snapshots already written: eligible earlier rows can still be
 summarized before they expire, and existing snapshots remain until their active-period/retention cutoff.
 
-`store_terms: false` is a **client-side, best-effort** control: your site's search widget omits the query
-text before sending, so with the shipped widget a reader's query text isn't transmitted. The gateway does
-**not** re-check the flag — it stores whatever `term` a caller sends — so it isn't an absolute guarantee:
-a custom or scripted client that ignored the setting could still write term text. On the server, the ingest
-endpoint's **origin allowlist** is the primary safeguard: it only accepts beacons whose `Origin` is your own docs site, so the
-world-readable `aardvark_live_` key in `ai-config.json` can't be used from another site's browser to write
-into your analytics — that allowlist, not the per-account rate cap, is what keeps a leaked public key
-low-risk. It isn't an absolute gate (a determined caller scripting requests outside a browser can forge the
-`Origin` header), but even then they can only inject their *own* text (bounded and rate-capped), never a
-reader's query. In short: the widget + `store_terms` protect readers' text client-side, and the origin
-allowlist is the server-side backstop that keeps other sites out.
+`store_terms: false` is applied in the reader's browser: the shipped search widget leaves the query
+text out before sending, so a reader's query text isn't transmitted. The gateway does **not** re-check
+the setting, so it covers the shipped widget, not a custom client you write yourself. When your public
+key has an origin allowlist, the gateway accepts a browser's beacons only from those origins, so another
+site's pages can't use the `aardvark_live_` key in your `ai-config.json` to write into your analytics.
 
 Search analytics answers "what did readers look for". Its companion,
 [Content Reach](/content-reach/), answers "which parts of the

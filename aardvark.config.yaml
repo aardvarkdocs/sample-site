@@ -781,9 +781,9 @@ ai:
       shortName: "Aardvark"             # home-screen label (default site.name)
     #   enabled: true                   # set false to drop the page, manifest, icons and install UI
     #   iconBackground: "#ffffff"       # solid fill behind the maskable + iOS icons (default theme bg)
-    # NOTE: the assistant's system prompt is NOT a config/build field. It is enforced server-side by
-    # the gateway from the key's stored system_prompt — pass your instructions as `system_prompt`
-    # when you mint the key (POST /admin/keys), and re-mint to change them. (It is never exposed in
+    # NOTE: the assistant's system prompt is NOT a config/build field. The gateway applies its
+    # own server-side, with any instructions stored with your public key; contact
+    # support@aardvarkdocs.com to set or change those instructions. (The prompt is never exposed in
     # the public ai-config.json.) Setting a `prompt:` here has NO effect; the build warns and
     # ignores it, so it's intentionally omitted from this sample rather than shipped as a dead knob.
 

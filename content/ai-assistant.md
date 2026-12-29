@@ -18,7 +18,7 @@ widget to embed and no separate vendor to sign up with.
 
 This page has two halves: the **reader's assistant** (what visitors see) and the **analytics
 dashboard** (what you see). The [cloud gateway](/ai-gateway/) page covers the billing, metering, and
-Stripe setup that sit underneath both.
+funding that sit underneath both.
 
 {% callout severity="info" title="One assistant, one bill" %}
 The reader chat **and** every analytics model pass (clustering, per-turn analysis, the natural-language
@@ -90,7 +90,7 @@ All optional except `enabled`:
 | `topAskButton` | `true` | The **Ask AI** button in the site header. |
 | `bottomTextField` | `true` | The question field pinned to the bottom of every page. |
 | `app` | on | The installable "{site} Assistant" app — see [Install it as an app](#install-it-as-an-app). |
-| `prompt` | server-side | The system prompt is **not** baked into the public site — set it as the key's `system_prompt` when you mint the key. Setting it here warns and is ignored. |
+| `prompt` | server-side | The system prompt is **not** baked into the public site. The gateway applies its own prompt, with any instructions stored with your public key; contact [support@aardvarkdocs.com](mailto:support@aardvarkdocs.com) to set or change those instructions. Setting it here warns and is ignored. |
 
 `maxFiles` and `maxFileSizeMb` are the picker's own limits, enforced in the reader's browser. The
 gateway applies its own, separately: it refuses a turn carrying more than **20 attachment parts**, or
@@ -152,8 +152,8 @@ with `app.iconBackground`, or drop the page, manifest, icons and install afforda
 Every stored conversation feeds an analytics suite on the **gateway dashboard** — open
 `gateway.aardvarkdocs.com/dashboard` and sign in with the **magic link** emailed to you. (The
 dashboard is a browser session; the `aardvark_secret_…` key is the API/CLI credential, and it
-authenticates the [programmatic endpoints](#programmatic-export) below.) Cron passes on the gateway
-classify each answer, cluster the corpus into themes, and surface where your docs fall short.
+authenticates the [programmatic endpoints](#programmatic-export) below.) Scheduled passes on the
+gateway classify each answer, cluster the corpus into themes, and surface where your docs fall short.
 
 {% callout severity="warning" title="Grading reads the model's reasoning" %}
 The analysis pass classifies an answer from the model's own **chain-of-thought**, so it only grades turns
@@ -179,7 +179,7 @@ and don't move with it.
 
 ### Top Questions
 
-A cron pass clusters recent conversations into broad **themes** — each a label, an approximate
+A scheduled pass clusters recent conversations into broad **themes** — each a label, an approximate
 conversation count, example questions, and a trend chip versus the prior period. Use it to see what
 readers actually come for, and export the list to CSV.
 
@@ -191,8 +191,8 @@ The companion pass clusters the **uncertain** answers — the questions your doc
 recurring topics. Each gap card carries a **Finding** (what's missing or confusing) and a concrete
 **Recommendation**. A **Copy for LLM** button drops the finding + recommendation onto your clipboard,
 you can set a **triage status** (open / in progress / done / dismissed), and you can **copy the gap as a
-ready-to-paste issue** — GitHub and Linear in Markdown, Jira in wiki markup. The status is keyed to a
-stable label hash, so it survives the next re-cluster, and any teammate can triage (unlike tags and the
+ready-to-paste issue** — GitHub and Linear in Markdown, Jira in wiki markup. The status is tied to the
+gap's label, so it survives the next re-cluster, and any teammate can triage (unlike tags and the
 digest, which are the owner's to set).
 
 {% callout severity="info" title="Clustering needs a little traffic" %}
@@ -264,10 +264,10 @@ your secret key:
 
 The reader assistant uses your configured `model` (a capable chat model by default). The **analytics**
 passes deliberately default to a cheap, large-context model (`~google/gemini-flash-latest`) so
-classifying and clustering a corpus stays inexpensive; an operator can override each pass
-independently. Every call — reader chat and analytics alike — is **metered to your account** at the
+classifying and clustering a corpus stays inexpensive.
+Every call — reader chat and analytics alike — is **metered to your account** at the
 published rate and rides the gateway's own OpenRouter key. Spend can't run away: each pass is bounded
-per cron tick and per account, an answer the model can't classify is retried only a couple of times,
+per run and per account, an answer the model can't classify is retried only a couple of times,
 and an account with no balance is skipped until it's funded again. Full pricing, funding, and Stripe
 details are on the [cloud gateway](/ai-gateway/) page.
 

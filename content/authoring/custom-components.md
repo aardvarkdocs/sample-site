@@ -135,13 +135,13 @@ via `attr`, and a top-level `<script>`:
 
 {% raw %}
 ```aardvark
-{% CopyCard label='Copy install command' text='pip install aardvark' %}
+{% CopyCard label='Copy install command' text='brew install aardvarkdocs/tap/aardvark' %}
 ```
 {% endraw %}
 
 renders a working copy button — click it:
 
-{% CopyCard label='Copy install command' text='pip install aardvark' %}
+{% CopyCard label='Copy install command' text='brew install aardvarkdocs/tap/aardvark' %}
 
 Two things worth knowing about injected JavaScript:
 

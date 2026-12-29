@@ -41,7 +41,7 @@ repository — the runner minutes that [Docs Quality Checks](/github-automation/
 - Save a card through hosted Stripe Checkout (card details never touch Aardvark)
 - **Top up now** for a one-off charge, or turn on **auto top-up** with your own amount and threshold ($10 floor)
 - Remove the card any time; the balance stays yours
-- Operators can also credit a balance directly
+- Aardvark can also credit a balance directly
 {% endCard %}
 {% endCardGrid %}
 

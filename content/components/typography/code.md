@@ -23,7 +23,7 @@ snippets) via `component('aardvark', 'code', …)`.
 By default `{% raw %}{% code %}{% endraw %}` is **inline** — it sits in a sentence without
 breaking the paragraph. The code is the block body, or the inline `code` param.
 
-Run {% code %}npm install aardvark{% endCode %} to get started.
+Run {% code %}brew install aardvarkdocs/tap/aardvark{% endCode %} to get started.
 
 <br>
 
@@ -31,13 +31,13 @@ Run {% code %}npm install aardvark{% endCode %} to get started.
 {% accordionSection title="Source: Markdown" %}
 {% raw %}
 ```aardvark
-Run {% code %}npm install aardvark{% endCode %} to get started.
+Run {% code %}brew install aardvarkdocs/tap/aardvark{% endCode %} to get started.
 ```
 {% endraw %}
 {% endAccordionSection %}
 {% accordionSection title="Source: Python" %}
 ```python
-component('aardvark', 'code', code='npm install aardvark')
+component('aardvark', 'code', code='brew install aardvarkdocs/tap/aardvark')
 ```
 {% endAccordionSection %}
 {% endAccordion %}
@@ -181,7 +181,7 @@ Run {% code attr={'onclick': '''
 const value = this.innerText;
 console.log('attr demo value:', value);
 alert(value);
-'''} %}npm install aardvark{% endCode %} to get started.
+'''} %}brew install aardvarkdocs/tap/aardvark{% endCode %} to get started.
 
 <br>
 
@@ -193,13 +193,13 @@ Run {% code attr={'onclick': '''
 const value = this.innerText;
 console.log('attr demo value:', value);
 alert(value);
-'''} %}npm install aardvark{% endCode %} to get started.
+'''} %}brew install aardvarkdocs/tap/aardvark{% endCode %} to get started.
 ```
 {% endraw %}
 {% endAccordionSection %}
 {% accordionSection title="Source: Python" %}
 ```python
-component('aardvark', 'code', children='npm install aardvark', attr={'onclick': '''
+component('aardvark', 'code', children='brew install aardvarkdocs/tap/aardvark', attr={'onclick': '''
 const value = this.innerText;
 console.log('attr demo value:', value);
 alert(value);
