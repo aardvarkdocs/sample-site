@@ -86,8 +86,8 @@ MODELS_URL = "https://openrouter.ai/api/v1/models"
 #: merely unlikely. Redirect-following is not hand-rolled here for the same reason.
 OPENROUTER_HOSTS = frozenset({"openrouter.ai"})
 # Aardvark's one published per-token rate over OpenRouter's list price. data/pricing.yaml is the
-# site's one copy of it (the hand-written pricing pages quote the same value), and
-# tests/test_pricing_rate_drift.py holds it equal to the multiplier the gateway meters with.
+# site's one copy of it (the hand-written pricing pages quote the same value), and the gateway's
+# own checks hold it equal to the multiplier the gateway meters with.
 # Pay-as-you-go only; there are no plans or member rates. Direct indexing, like
 # generators/downloads.py: a missing or renamed data file fails the build rather than
 # pricing the table at a guessed rate.
@@ -403,7 +403,8 @@ def _modality_names(value):
 
 
 #: The suffix that marks an auto-updating alias, from data/pricing.yaml like the rate: a missing key
-#: fails the build, and tests/test_pricing_rate_drift.py holds it equal to the CLI's and the gateway's.
+#: fails the build. tests/test_pricing_rate_drift.py holds it equal to the CLI's, and the gateway's own
+#: checks to the gateway's.
 _SUPPORTED_MODEL_SUFFIX = data["pricing"]["model_suffix"]
 
 

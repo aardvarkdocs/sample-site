@@ -286,14 +286,6 @@ fires once if the account is reactivated; a push during the hold is not acted on
 **Run now** afterwards. The gateway can also cap how many runs an account has in
 flight at once; a run refused by that cap shows as skipped and fires again on its next trigger.
 
-## For operators
-
-Docs Quality Checks are part of the cloud gateway. Offering them to your customers means installing
-a GitHub App with the right permissions and webhook and setting a few Worker secrets; the full setup —
-permissions, subscribed events, and the required OAuth identity check — is in
-`gateway/GITHUB_INTEGRATION.md` in the gateway source. With the app unconfigured, the dashboard
-simply shows that Docs Quality Checks aren't available, and the gateway runs exactly as before.
-
 ## Related
 
 - [Build-time AI](/ai-features/) — the same capabilities, run during a local build.

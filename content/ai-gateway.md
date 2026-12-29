@@ -21,8 +21,7 @@ that has run out of credit. It serves only OpenRouter's auto-updating `latest` a
 sent upstream.
 
 This page is conceptual and how-to, for both **customers** (whose docs site uses the gateway) and
-**operators** (who run a gateway). For end-to-end deployment and Stripe setup, see
-`gateway/DEPLOYMENT.md` in the gateway source.
+**operators** (who run a gateway).
 
 > The assistant always runs through the gateway: it is what puts **metering, per-customer
 > balances, and billing** in front of the model. A site that doesn't want that leaves the assistant
@@ -125,8 +124,7 @@ With Stripe left unconfigured the gateway behaves exactly as before — operator
 optional Worker variables tune the safety properties above: `AUTO_TOPUP_MIN_USD` (the top-up floor,
 default `10`) and `AUTO_TOPUP_MAX_FAILURES` (the decline streak that self-disables auto-top-up,
 default `3`). Raising the floor applies to new and re-enabled setups; an auto-top-up already armed
-below the new floor keeps charging its saved amount until the customer next edits it. Full steps,
-further tuning, and a test-mode walkthrough are in `gateway/DEPLOYMENT.md`.
+below the new floor keeps charging its saved amount until the customer next edits it.
 
 ## Reader attachments
 

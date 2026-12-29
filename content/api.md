@@ -24,9 +24,9 @@ endpoint** into a page instead of the whole spec, see [OpenAPI](/components/extr
 under Components.
 
 The spec it renders, `openapi/aardvark-gateway.json`, isn't hand-written: it's
-**extracted from the gateway's own source** — every route's auth, request fields,
-query params, response shape, and error codes — and regenerated on every change, so
-this reference can't drift from the code it documents. (That's the same drift-proof
-loop you'd wire up for your own API.)
+**generated from the gateway's own source** — each documented route's auth, request fields,
+query params, response shape, and error codes — and refreshed here whenever the generated
+spec changes, so this reference follows the code it documents. (That's the same
+generate-and-publish loop you'd wire up for your own API.)
 
 {% openapi 'openapi/aardvark-gateway.json' %}
