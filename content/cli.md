@@ -10,10 +10,9 @@ title: CLI reference
 weight: 62
 ---
 
-<!-- Generated from `vark --help` by scripts/gen-cli-docs.py, which all
-     build scripts (build-binary.sh, build-release.sh, cf-pages-build.sh) run.
-     Do not edit by hand — edit the command help in src/aardvark/cli.py and
-     re-run a build script. -->
+<!-- Generated from `vark --help` by aardvark's gen-cli-docs.py script.
+     Do not edit by hand — edit the command help in aardvark's cli.py and
+     re-run that script. -->
 
 # CLI reference
 
